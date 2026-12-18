@@ -3,6 +3,12 @@ from __future__ import annotations
 
 import pandas as pd
 
+from .formato import brl
+
+
+def _p(v: float) -> str:
+    return f"{v:.1f}".replace(".", ",") + "%"
+
 
 def resumo(df: pd.DataFrame) -> dict:
     vendas, custo, lucro = df["total"].sum(), df["custo"].sum(), df["lucro"].sum()
@@ -51,15 +57,15 @@ def alertas(df: pd.DataFrame, prod: pd.DataFrame, margem_minima: float = 10.0, v
     for _, r in prod.iterrows():
         if r["lucro"] < 0:
             itens.append((r["codigo"], r["produto"], "PREJUÍZO",
-                          f"Margem {r['margem_pct']:.1f}%. Se não foi promoção, o custo pode estar cadastrado errado (ex.: preço da caixa como se fosse da unidade)."))
+                          f"Margem {_p(r['margem_pct'])}. Se não foi promoção, o custo pode estar cadastrado errado (ex.: preço da caixa como se fosse da unidade)."))
         elif r["margem_pct"] < margem_minima:
-            itens.append((r["codigo"], r["produto"], "MARGEM BAIXA", f"Margem de {r['margem_pct']:.1f}% (mínimo desejado: {margem_minima:.0f}%)."))
+            itens.append((r["codigo"], r["produto"], "MARGEM BAIXA", f"Margem de {_p(r['margem_pct'])} (mínimo desejado: {margem_minima:.0f}%)."))
 
     if total:
         grandes = df[df["total"] / total * 100 >= venda_atipica_pct]
         for _, r in grandes.iterrows():
             itens.append((r["codigo"], r["produto"], "VENDA ATÍPICA",
-                          f"Venda única de R$ {r['total']:,.2f} em {r['data']:%d/%m} ({r['total'] / total * 100:.0f}% do período). Atacado ou erro de digitação?"))
+                          f"Venda única de {brl(r['total'])} em {r['data']:%d/%m} ({r['total'] / total * 100:.0f}% do período). Atacado ou erro de digitação?"))
 
     return pd.DataFrame(itens, columns=["codigo", "produto", "tipo", "detalhe"])
 

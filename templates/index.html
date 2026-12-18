@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% import "_painel.html" as m %}
+{% block corpo %}
+<header class="hero dark-bg"><div class="wrap">
+ <div>
+  <div class="eyebrow">Sistema de inteligência financeira</div>
+  <h1>O mercado vende todo dia. <em>Mas onde está o lucro?</em></h1>
+  <p class="lead">O Phoenix mostra o que foi vendido. Este sistema lê o relatório e responde o que importa: quais produtos sustentam o lucro, quais dão prejuízo e o que precisa de atenção hoje.</p>
+  <a class="btn" href="#ao-vivo">Ver funcionando</a><a class="btn ghost" href="#plano">Ver o plano</a>
+  <small>Tudo nesta página usa dados de um mercado fictício.</small>
+ </div>
+ <div class="cupom" aria-hidden="true">
+  <h4>RELATÓRIO DE LUCRATIVIDADE</h4><p>exemplo · dezembro/2026</p><hr>
+  {% for c in cupom %}<div class="l{% if c.lucro < 0 %} perda{% endif %}"><span>{{ c.produto[:22] }}</span><span>{{ c.margem_pct|pct }}</span></div>{% endfor %}
+  <hr><div class="l tot"><span>LUCRO DO PERÍODO</span><span>{{ p.r.resumo.lucro|brl0 }}</span></div>
+  <div class="nota">↑ a linha em vermelho vende, mas perde dinheiro</div>
+ </div>
+</div></header>
+
+<section id="problema"><div class="wrap">
+ <div class="eyebrow">O problema</div>
+ <h2>Vender não é <em>lucrar</em>.</h2>
+ <p class="lead">O relatório do Phoenix tem centenas de linhas. Quase ninguém tem tempo de ler tudo, então os problemas passam batidos.</p>
+ <div class="duas">
+  <div class="lado hoje"><h3>Hoje</h3><ul>
+   <li>Relatório em PDF, linha por linha</li><li>Produto com custo errado vende por meses sem ninguém notar</li><li>Não fica claro quais produtos sustentam o lucro</li><li>Planilha montada na mão, quando dá tempo</li></ul></div>
+  <div class="lado com"><h3>Com o sistema</h3><ul>
+   <li>Envia o PDF e a leitura sai em segundos</li><li>Alerta de prejuízo e de margem baixa, produto por produto</li><li>Curva ABC mostra onde está o dinheiro</li><li>Planilha Excel pronta para baixar</li></ul></div>
+ </div>
+ <div class="caso"><div class="etiqueta"><small>CARTELA OVO C/12</small><b>−8%</b></div>
+  <p><b>O caso típico:</b> o produto sai todo dia, parece que vai bem, mas o custo está cadastrado como o preço da caixa e não o da unidade. Cada venda deixa prejuízo. O sistema marca esse produto na hora.</p></div>
+</div></section>
+
+<section id="ao-vivo" style="background:#ebe4d3"><div class="wrap">
+ <div class="eyebrow">Ao vivo</div>
+ <h2>Isto é o que o sócio <em>vê na tela</em>.</h2>
+ <span class="aviso-demo">DADOS INVENTADOS · mercado fictício, dezembro/2026</span>
+ {{ m.kpis(p) }}
+ <div class="grade">{{ m.abc(p) }}<div style="display:grid;gap:24px;align-content:start">{{ m.alertas(p, 4) }}{{ m.dias(p) }}</div></div>
+ <p style="margin-top:34px"><a class="btn dark" href="/demo">Abrir o painel completo</a>
+  <a class="btn" style="margin-left:10px" download="analise_exemplo.xlsx" href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,{{ xlsx }}">Baixar a planilha de exemplo</a></p>
+</div></section>
+
+<section class="dark-bg"><div class="wrap">
+ <div class="eyebrow">Como funciona</div>
+ <h2>Três passos, <em>sem digitar nada</em>.</h2>
+ <div class="passos">
+  <div class="passo"><div class="num">1</div><h3>Exportar</h3><p>No Phoenix: Relatórios, faturamento, marcar "Ver custos" e salvar em PDF.</p></div>
+  <div class="passo"><div class="num">2</div><h3>Enviar</h3><p>O sistema lê o PDF e confere a soma com o total impresso no relatório. Se não bater, ele avisa.</p></div>
+  <div class="passo"><div class="num">3</div><h3>Decidir</h3><p>Resumo, curva ABC e alertas na tela, mais a planilha Excel para guardar.</p></div>
+ </div>
+</div></section>
+
+<section id="plano"><div class="wrap">
+ <div class="eyebrow">Plano de 6 meses</div>
+ <h2>Começa pelo lucro. <em>Depois vem o caixa.</em></h2>
+ <p class="lead">A primeira etapa já funciona. As próximas se apoiam nela, uma de cada vez.</p>
+ <div class="rota">
+  <div class="etapa agora"><span class="est">PRONTO · v0.1</span><small>HOJE</small><h4>Lucro por produto</h4><p>Resumo, curva ABC, alertas e planilha a partir do relatório do Phoenix.</p></div>
+  <div class="etapa"><small>MÊS 1-2</small><h4>Afinar com dados reais</h4><p>Rodar vários meses de relatório, corrigir custos errados e ajustar os alertas.</p></div>
+  <div class="etapa"><small>MÊS 2-3</small><h4>Fluxo de caixa</h4><p>Contas a pagar e a receber e extrato do banco.</p></div>
+  <div class="etapa"><small>MÊS 3-4</small><h4>Histórico e imposto</h4><p>Comparar mês contra mês. Simulação de imposto validada pelo contador.</p></div>
+  <div class="etapa"><small>MÊS 5-6</small><h4>Projeção e assistente</h4><p>Caixa previsto para 30, 60 e 90 dias e alertas automáticos.</p></div>
+ </div>
+</div></section>
+
+<section class="dark-bg" id="testar"><div class="wrap">
+ <div class="eyebrow">Próximo passo</div>
+ <h2>O que falta para <em>rodar com o mercado de verdade</em>.</h2>
+ <div class="pedidos">
+  <div class="pedido"><b>Relatórios reais</b><p>Vários meses de "Relatório de lucratividade" exportados do Phoenix, para testar e afinar.</p></div>
+  <div class="pedido"><b>Alguém para conferir</b><p>Uma pessoa do mercado para olhar os alertas e dizer o que é erro de cadastro e o que é promoção.</p></div>
+  <div class="pedido"><b>O contador na conversa</b><p>A parte de imposto só entra depois da validação dele. Isto é análise gerencial.</p></div>
+ </div>
+ <form class="upload" method="post" enctype="multipart/form-data" action="/analisar" style="background:#ffffff10;border-color:#ffffff44">
+  <div style="flex-basis:100%"><b style="font-family:var(--serif);font-size:1.4rem">Já tem um relatório em mãos?</b><br><span style="color:#c9d6e4;font-size:.92rem">Envie o PDF (até 4 MB). Nada fica guardado no servidor. Este endereço não tem login: prefira testar em um computador de confiança.</span></div>
+  <input type="file" name="pdf" accept="application/pdf" required style="color:#fff"><button class="btn">Analisar relatório</button>
+ </form>
+ <p class="limites">O leitor foi testado com um relatório do Phoenix Commerce 1.2.9.229 (formato "Simplificado"). Em outros formatos o sistema avisa quando a soma não bate.</p>
+</div></section>
+{% endblock %}

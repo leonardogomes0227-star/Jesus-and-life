@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% import "_painel.html" as m %}
+{% block menu %}<a href="/">← Voltar à apresentação</a>{% endblock %}
+{% block titulo %}Painel · Inteligência do Mercado{% endblock %}
+{% block corpo %}
+<header class="topo-res"><div class="wrap">
+ {% if demo %}<span class="aviso-demo">DEMONSTRAÇÃO · todos os números e produtos são inventados</span>{% endif %}
+ <h1>{{ periodo }}</h1>
+</div></header>
+<section style="padding:40px 0 80px"><div class="wrap">
+ {% for a in avisos %}<div class="aviso">⚠ {{ a }}</div>{% endfor %}
+ {{ m.kpis(p) }}
+ <p><a class="btn dark" download="analise_mercado.xlsx" href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,{{ xlsx }}">Baixar planilha Excel</a></p>
+ <div class="grade" style="margin-top:28px">{{ m.abc(p) }}<div style="display:grid;gap:24px;align-content:start">{{ m.dias(p) }}</div></div>
+ <div style="margin-top:24px">{{ m.alertas(p) }}</div>
+ <div class="caixa" style="margin-top:24px"><h3>Os 15 produtos que mais deram lucro</h3><p class="sub">Vendas, lucro e margem de cada um.</p>
+  <table><tr><th>Produto</th><th class="r">Vendas</th><th class="r">Lucro</th><th class="r">Margem</th></tr>
+  {% for x in p.produtos %}<tr><td>{{ x.produto|nome }}</td><td class="r">{{ x.vendas|brl }}</td><td class="r">{{ x.lucro|brl }}</td><td class="r">{{ x.margem_pct|pct }}</td></tr>{% endfor %}</table></div>
+</div></section>
+{% endblock %}
