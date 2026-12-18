@@ -40,7 +40,7 @@ Ainda **não** faz: fluxo de caixa, impostos, projeções nem assistente. Isso v
 ## Cuidados
 
 - **Os dados do mercado são privados.** A pasta `dados/` e os arquivos PDF/Excel estão no `.gitignore`: não os suba para o GitHub.
-- O painel roda só no seu computador (127.0.0.1). Não o coloque na internet sem antes ter login, HTTPS e backup.
+- O painel pode rodar no seu computador ou na Vercel. Online ele não tem login: qualquer pessoa com o link consegue usar a ferramenta (mas nada fica guardado no servidor, e o envio é limitado a 4 MB). Se for usar com dados reais do mercado, ponha uma senha antes.
 - Os alertas são convites para conferir, não prova de erro. Prejuízo pode ser promoção ou custo cadastrado errado.
 - Isso é análise gerencial. Não substitui o contador.
 - O leitor foi testado com UM relatório (Phoenix Commerce 1.2.9.229, formato "Simplificado"). Outros formatos podem falhar; o programa avisa quando a soma não bate.

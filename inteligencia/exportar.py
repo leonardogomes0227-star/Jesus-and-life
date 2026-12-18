@@ -4,7 +4,7 @@ from __future__ import annotations
 import pandas as pd
 
 
-def para_excel(resultado: dict, caminho: str, periodo: str = "") -> str:
+def para_excel(resultado: dict, caminho, periodo: str = "") -> object:
     resumo = pd.DataFrame(
         [("Período", periodo)] + [(k.replace("_", " ").capitalize(), v) for k, v in resultado["resumo"].items()],
         columns=["Indicador", "Valor"],
