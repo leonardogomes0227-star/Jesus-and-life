@@ -1,0 +1,40 @@
+{% macro kpis(p) %}
+<div class="kpis">
+ <div class="kpi destaque"><b>{{ p.r.resumo.lucro|brl0 }}</b><span>Lucro do período</span></div>
+ <div class="kpi"><b>{{ p.r.resumo.vendas|brl0 }}</b><span>Vendas</span></div>
+ <div class="kpi"><b>{{ p.r.resumo.margem_pct|pct }}</b><span>Margem sobre as vendas</span></div>
+ <div class="kpi"><b>{{ p.r.resumo.venda_media_dia|brl0 }}</b><span>Venda média por dia ({{ p.r.resumo.dias_com_venda }} dias)</span></div>
+</div>
+{% endmacro %}
+
+{% macro abc(p) %}
+<div class="caixa">
+ <h3>{{ p.n_a }} de {{ p.n_prod }} produtos sustentam 80% do lucro</h3>
+ <p class="sub">Curva ABC: os produtos que mais dão lucro, do maior para o menor.</p>
+ {% for t in p.top %}
+ <div class="barra"><span class="n" title="{{ t.produto }}">{{ t.produto|nome }}</span>
+  <span class="t"><i class="c-{{ t.classe }}" style="width:{{ t.largura }}%"></i></span>
+  <span class="v">{{ t.lucro|brl0 }}</span></div>
+ {% endfor %}
+ <div class="leg"><span><i class="c-A"></i>A: os 80% que mais importam</span><span><i class="c-B"></i>B</span><span><i class="c-C"></i>C</span></div>
+</div>
+{% endmacro %}
+
+{% macro alertas(p, limite=0) %}
+<div class="caixa">
+ <h3>{{ p.alertas|length }} pontos para conferir</h3>
+ <p class="sub">Convites para olhar, não prova de erro.</p>
+ {% for a in (p.alertas[:limite] if limite else p.alertas) %}
+ <div class="alerta"><span class="tag {{ a.css }}">{{ a.tipo }}</span><div><b>{{ a.produto|nome }}</b><span>{{ a.detalhe }}</span></div></div>
+ {% endfor %}
+ {% if limite and p.alertas|length > limite %}<p class="sub" style="margin:12px 0 0">+ {{ p.alertas|length - limite }} no painel completo.</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro dias(p) %}
+<div class="caixa">
+ <h3>Vendas dia a dia</h3><p class="sub">Fim de semana vende mais: dá para ver o ritmo da semana.</p>
+ <div class="dias">{% for b in p.barras %}<i style="height:{{ b.altura }}%" title="{{ b.rotulo }}: {{ b.vendas|brl }}"></i>{% endfor %}</div>
+ <div class="dias-leg"><span>{{ p.barras[0].rotulo }}</span><span>{{ p.barras[-1].rotulo }}</span></div>
+</div>
+{% endmacro %}
