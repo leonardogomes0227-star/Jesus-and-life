@@ -1,81 +1,128 @@
 {% extends "base.html" %}
 {% import "_painel.html" as m %}
 {% block corpo %}
-<header class="hero dark-bg"><div class="wrap">
+{% macro ferr(id, n, nome, serve, mostra, link=None, texto='') %}
+<section class="ferr" id="{{ id }}"><div class="wrap">
  <div>
-  <div class="eyebrow">Sistema de inteligência financeira</div>
-  <h1>O mercado vende todo dia. <em>Mas onde está o lucro?</em></h1>
-  <p class="lead">O Phoenix mostra o que foi vendido. Este sistema lê o relatório e responde o que importa: quais produtos sustentam o lucro, quais dão prejuízo e o que precisa de atenção hoje.</p>
-  <a class="btn" href="#ao-vivo">Ver funcionando</a><a class="btn ghost" href="#plano">Ver o plano</a>
-  <small>Tudo nesta página usa dados de um mercado fictício.</small>
+  <div class="num">{{ n }}</div>
+  <h2>{{ nome }}<i class="chip">PRONTO</i></h2>
+  <p class="serve">{{ serve }}</p>
+  <ul class="mostra">{% for x in mostra %}<li>{{ x }}</li>{% endfor %}</ul>
+  {% if link %}<a class="btn dark" href="{{ link }}">{{ texto }}</a>{% endif %}
  </div>
- <div class="cupom" aria-hidden="true">
-  <h4>RELATÓRIO DE LUCRATIVIDADE</h4><p>exemplo · dezembro/2026</p><hr>
-  {% for c in cupom %}<div class="l{% if c.lucro < 0 %} perda{% endif %}"><span>{{ c.produto[:22] }}</span><span>{{ c.margem_pct|pct }}</span></div>{% endfor %}
-  <hr><div class="l tot"><span>LUCRO DO PERÍODO</span><span>{{ p.r.resumo.lucro|brl0 }}</span></div>
-  <div class="nota">↑ a linha em vermelho vende, mas perde dinheiro</div>
+ <div>{{ caller() }}</div>
+</div></section>
+{% endmacro %}
+
+<header class="hero dark-bg" id="ferramentas"><div class="wrap">
+ <div>
+  <div class="eyebrow">Inteligência do Mercado · versão 0.2</div>
+  <h1>As ferramentas que mostram <em>onde o mercado ganha e perde dinheiro.</em></h1>
+  <p class="lead">Um sistema que lê o relatório de lucratividade do Phoenix e entrega o resultado pronto: painel, curva ABC, alertas, dinheiro escapando e comparação entre meses. Abaixo, cada ferramenta com um exemplo funcionando.</p>
+  <a class="btn" href="#t1">Ver as ferramentas</a><a class="btn ghost" href="#testar">Testar agora</a>
+  <small>Todos os exemplos usam dados de um mercado fictício.</small>
  </div>
+ <nav class="mapa" aria-label="Mapa das ferramentas" style="position:static;background:#ffffff0d;backdrop-filter:none">
+  <a href="#t1"><b>1</b>Leitor do relatório<i class="chip">PRONTO</i></a>
+  <a href="#t2"><b>2</b>Painel do período<i class="chip">PRONTO</i></a>
+  <a href="#t3"><b>3</b>Curva ABC<i class="chip">PRONTO</i></a>
+  <a href="#t4"><b>4</b>Alertas<i class="chip">PRONTO</i></a>
+  <a href="#t5"><b>5</b>Dinheiro escapando<i class="chip">PRONTO</i></a>
+  <a href="#t6"><b>6</b>Mês contra mês<i class="chip">PRONTO</i></a>
+  <a href="#t7"><b>7</b>Planilha Excel<i class="chip">PRONTO</i></a>
+  <a href="#t8"><b>8</b>Acesso com senha<i class="chip">PRONTO</i></a>
+  <hr>
+  <a href="#breve"><b>+</b>Fluxo de caixa, imposto e assistente<i class="chip breve">EM BREVE</i></a>
+ </nav>
 </div></header>
 
-<section id="problema"><div class="wrap">
- <div class="eyebrow">O problema</div>
- <h2>Vender não é <em>lucrar</em>.</h2>
- <p class="lead">O relatório do Phoenix tem centenas de linhas. Quase ninguém tem tempo de ler tudo, então os problemas passam batidos.</p>
- <div class="duas">
-  <div class="lado hoje"><h3>Hoje</h3><ul>
-   <li>Relatório em PDF, linha por linha</li><li>Produto com custo errado vende por meses sem ninguém notar</li><li>Não fica claro quais produtos sustentam o lucro</li><li>Planilha montada na mão, quando dá tempo</li></ul></div>
-  <div class="lado com"><h3>Com o sistema</h3><ul>
-   <li>Envia o PDF e a leitura sai em segundos</li><li>Alerta de prejuízo e de margem baixa, produto por produto</li><li>Curva ABC mostra onde está o dinheiro</li><li>Planilha Excel pronta para baixar</li></ul></div>
+{% call ferr('t1', 1, 'Leitor do relatório', 'Transforma o PDF do Phoenix em tabela, sem digitar nada, e confere se não perdeu nenhuma linha.',
+   ['Lê todas as páginas do "Relatório de lucratividade"', 'Compara a soma lida com o total impresso no relatório', 'Avisa quando alguma linha parece venda mas não foi lida']) %}
+ <div class="leitor">
+  <div class="cupom" aria-hidden="true">
+   <h4>RELATÓRIO DE LUCRATIVIDADE</h4><p>PDF do Phoenix · exemplo</p><hr>
+   {% for c in cupom %}<div class="l{% if c.lucro < 0 %} perda{% endif %}"><span>{{ c.produto[:20] }}</span><span>{{ c.margem_pct|pct }}</span></div>{% endfor %}
+   <div class="nota">… e mais {{ n_linhas }} linhas em 13 páginas</div>
+  </div>
+  <div class="seta">→</div>
+  <div class="conf">
+   <div><span>Linhas de venda lidas</span><b>{{ n_linhas }}</b></div>
+   <div><span>Produtos</span><b>{{ p.n_prod }}</b></div>
+   <div><span>Dias com venda</span><b>{{ p.r.resumo.dias_com_venda }}</b></div>
+   <div><span>Soma confere com o total do relatório</span><b class="ok">✓ sim</b></div>
+  </div>
  </div>
- <div class="caso"><div class="etiqueta"><small>CARTELA OVO C/12</small><b>−8%</b></div>
-  <p><b>O caso típico:</b> o produto sai todo dia, parece que vai bem, mas o custo está cadastrado como o preço da caixa e não o da unidade. Cada venda deixa prejuízo. O sistema marca esse produto na hora.</p></div>
-</div></section>
+{% endcall %}
 
-<section id="ao-vivo" style="background:#ebe4d3"><div class="wrap">
- <div class="eyebrow">Ao vivo</div>
- <h2>Isto é o que o sócio <em>vê na tela</em>.</h2>
- <span class="aviso-demo">DADOS INVENTADOS · mercado fictício, dezembro/2026</span>
- {{ m.escapando(p) }}
+{% call ferr('t2', 2, 'Painel do período', 'O resumo que o dono olha primeiro: quanto vendeu, quanto sobrou e como foi dia a dia.',
+   ['Vendas, lucro, margem e venda média por dia', 'Gráfico de vendas dia a dia, para ver o ritmo da semana', 'Tabela com os 15 produtos que mais deram lucro'], '/demo', 'Abrir o painel completo') %}
  {{ m.kpis(p) }}
- <div class="grade">{{ m.abc(p) }}<div style="display:grid;gap:24px;align-content:start">{{ m.alertas(p, 4) }}{{ m.dias(p) }}</div></div>
- <p style="margin-top:34px"><a class="btn dark" href="/demo">Abrir o painel completo</a>
-  <a class="btn" style="margin-left:10px" download="analise_exemplo.xlsx" href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,{{ xlsx }}">Baixar a planilha de exemplo</a></p>
-</div></section>
+ {{ m.dias(p) }}
+{% endcall %}
 
+{% call ferr('t3', 3, 'Curva ABC', 'Mostra os poucos produtos que sustentam o lucro, para saber onde não pode faltar mercadoria nem errar preço.',
+   ['Classe A: produtos que somam 80% do lucro', 'Classe B: até 95%. Classe C: o resto', 'Ordenado do que mais para o que menos dá lucro']) %}
+ {{ m.abc(p) }}
+{% endcall %}
 
-<section id="mes"><div class="wrap">
- <div class="eyebrow">Mês contra mês</div>
- <h2>Melhorou ou piorou? <em>O sistema responde.</em></h2>
- <p class="lead">Com os relatórios de dois meses, o sistema mostra o que mudou e quais problemas surgiram ou foram resolvidos. Exemplo: novembro contra dezembro do mercado fictício.</p>
- <div class="delta">
+{% call ferr('t4', 4, 'Alertas', 'Aponta o que merece conferência, produto por produto. Cada alerta é um convite para olhar, não prova de erro.',
+   ['Meta de margem diferente para cada grupo (bebidas, hortifruti, açougue e outros)', 'Preço sugerido para chegar na meta', 'Ordenados do mais grave para o menos grave']) %}
+ {{ m.alertas(p, 4) }}
+ <div class="caixa" style="margin-top:20px"><h3>Os quatro tipos de alerta</h3>
+  <div class="tipos">
+   <div><span class="tag prejuízo">PREJUÍZO</span><span>O produto vende abaixo do custo. Pode ser promoção ou custo errado.</span></div>
+   <div><span class="tag custo">CUSTO SUSPEITO</span><span>O custo é bem maior que o preço de venda: parece preço da caixa cadastrado como unidade.</span></div>
+   <div><span class="tag margem">MARGEM BAIXA</span><span>Margem abaixo da meta do grupo do produto.</span></div>
+   <div><span class="tag venda">VENDA ATÍPICA</span><span>Uma única venda grande demais para o período: atacado ou erro de digitação.</span></div>
+  </div>
+ </div>
+{% endcall %}
+
+{% call ferr('t5', 5, 'Dinheiro escapando', 'Transforma os alertas em reais: quanto o mercado deixa de ganhar no período.',
+   ['Soma o prejuízo direto dos produtos que vendem abaixo do custo', 'Soma o que faltou para cada produto chegar na meta de margem', 'Metas sugeridas por grupo: ajustáveis com quem conhece o mercado']) %}
+ {{ m.escapando(p) }}
+ <div class="caixa" style="margin-top:20px"><h3>Metas de margem por grupo</h3><p class="sub">Ponto de partida, para ajustar com o mercado.</p>
+  {% for g, v in metas.items() %}<div class="mov"><span>{{ g }}</span><b>{{ v|round|int }}%</b></div>{% endfor %}</div>
+{% endcall %}
+
+{% call ferr('t6', 6, 'Mês contra mês', 'Com os relatórios de dois meses, mostra se o mercado melhorou ou piorou e por quê.',
+   ['Variação de lucro, vendas e margem', 'Problemas novos e problemas resolvidos', 'Quem mais subiu e quem mais caiu em margem e em lucro'], '/comparar-teste', 'Ver a comparação completa') %}
+ <div class="delta" style="grid-template-columns:1fr 1fr;margin-top:0">
   <div class="kpi"><b class="{{ 'up' if comp.lucro.dif > 0 else 'down' }}">{{ comp.lucro.dif|sinal(0) }}</b><span>Variação do lucro</span><em>{{ comp.lucro.anterior|brl0 }} → {{ comp.lucro.atual|brl0 }}</em></div>
   <div class="kpi"><b class="{{ 'up' if comp.margem.dif > 0 else 'down' }}">{{ comp.margem.dif|sinal(1) }} p.p.</b><span>Variação da margem</span><em>{{ comp.margem.anterior|pct }} → {{ comp.margem.atual|pct }}</em></div>
-  <div class="kpi"><b>{{ comp.novos_prejuizos|length }} novo · {{ comp.resolvidos|length }} resolvido</b><span>Problemas de prejuízo</span><em>quem passou a perder e quem voltou ao lucro</em></div>
  </div>
- <p><a class="btn dark" href="/comparar-teste">Ver a comparação completa</a> <a class="btn" style="margin-left:10px" href="/comparar">Comparar dois relatórios</a></p>
-</div></section>
+ <div class="caixa"><h3>Novembro → dezembro (exemplo)</h3><p class="sub">O que a comparação encontrou.</p>
+  {% for x in comp.novos_prejuizos.itertuples() %}<div class="mov"><span>Problema novo: {{ x.produto|nome }}</span><b class="down">passou a dar prejuízo</b></div>{% endfor %}
+  {% for x in comp.resolvidos.itertuples() %}<div class="mov"><span>Resolvido: {{ x.produto|nome }}</span><b class="up">voltou ao lucro</b></div>{% endfor %}</div>
+ <p style="margin:18px 0 0"><a class="btn" href="/comparar">Comparar dois relatórios</a></p>
+{% endcall %}
 
-<section class="dark-bg"><div class="wrap">
- <div class="eyebrow">Como funciona</div>
- <h2>Três passos, <em>sem digitar nada</em>.</h2>
- <div class="passos">
-  <div class="passo"><div class="num">1</div><h3>Exportar</h3><p>No Phoenix: Relatórios, faturamento, marcar "Ver custos" e salvar em PDF.</p></div>
-  <div class="passo"><div class="num">2</div><h3>Enviar</h3><p>O sistema lê o PDF e confere a soma com o total impresso no relatório. Se não bater, ele avisa.</p></div>
-  <div class="passo"><div class="num">3</div><h3>Decidir</h3><p>Resumo, curva ABC e alertas na tela, mais a planilha Excel para guardar.</p></div>
+{% call ferr('t7', 7, 'Planilha Excel', 'Leva o resultado para fora do site: uma planilha pronta, para guardar, imprimir ou mandar ao contador.',
+   ['Uma aba para cada ferramenta acima', 'Colunas ajustadas e primeira linha fixa', 'Gerada na hora, sem guardar nada no servidor']) %}
+ <div class="abas"><span>Resumo</span><span>Produtos</span><span>Curva ABC</span><span>Por dia</span><span>Alertas</span></div>
+ <p style="margin-top:22px"><a class="btn" download="analise_exemplo.xlsx" href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,{{ xlsx }}">Baixar a planilha de exemplo</a></p>
+{% endcall %}
+
+{% call ferr('t8', 8, 'Acesso com senha', 'Os dados do mercado são privados: só quem tem a senha envia relatório real.',
+   ['Senha para enviar ou comparar relatórios reais', 'O PDF e a planilha existem só durante o pedido: nada é guardado no servidor', 'Demonstração e arquivos de teste abertos, com dados inventados']) %}
+ <div class="conf">
+  <div><span>Relatório real</span><b>{% if liberado %}liberado{% else %}🔒 com senha{% endif %}</b></div>
+  <div><span>Demonstração e arquivo de teste</span><b>abertos</b></div>
+  <div><span>Tamanho máximo do PDF</span><b>4 MB</b></div>
+  <div><span>Dados guardados no servidor</span><b>nenhum</b></div>
  </div>
-</div></section>
+ {% if not liberado %}<p style="margin-top:18px"><a class="btn dark" href="/entrar">Entrar</a></p>{% endif %}
+{% endcall %}
 
-
-<section style="background:#ebe4d3"><div class="wrap">
+<section id="breve" class="dark-bg"><div class="wrap">
  <div class="eyebrow">Em breve</div>
- <h2>Saber <em>antes</em> que o caixa aperta.</h2>
- <p class="lead">A próxima etapa lê contas a pagar, contas a receber e o extrato do banco para prever o saldo dos próximos 30, 60 e 90 dias. É assim que o alerta vai aparecer.</p>
- <div class="caixa caixa-ilus" style="margin-top:30px"><span class="ilus-tag">ILUSTRAÇÃO · NÃO É CÁLCULO REAL</span>
-  <h3>Saldo previsto do caixa</h3><p class="sub">Exemplo de como o aviso vai aparecer. Ainda não está pronto.</p>
+ <h2>Próximas ferramentas, <em>uma de cada vez</em>.</h2>
+ <p class="lead">Ainda não estão prontas. A ilustração abaixo mostra como o aviso de caixa vai aparecer.</p>
+ <div class="caixa caixa-ilus" style="margin-top:30px;color:var(--ink)"><span class="ilus-tag">ILUSTRAÇÃO · NÃO É CÁLCULO REAL</span>
+  <h3>Fluxo de caixa: saldo previsto</h3><p class="sub">Lê contas a pagar, contas a receber e o extrato do banco para prever 30, 60 e 90 dias.</p>
   <svg viewBox="0 0 900 260" width="100%" role="img" aria-label="Ilustração de saldo de caixa previsto caindo abaixo de zero perto do dia 47">
    <line x1="40" y1="170" x2="880" y2="170" stroke="#14212e" stroke-width="2"/>
    <path d="M40 90 C140 80 220 110 300 120 S430 175 480 210 S640 190 700 140 S820 70 880 60" fill="none" stroke="#0e2740" stroke-width="4"/>
-   <path d="M40 170 L40 90 C140 80 220 110 300 120 S430 175 480 210 S560 205 580 170 Z" fill="#c0341d22"/>
    <circle cx="445" cy="170" r="9" fill="#c0341d"/>
    <line x1="445" y1="170" x2="445" y2="48" stroke="#c0341d" stroke-width="2" stroke-dasharray="5 4"/>
    <text x="458" y="44" font-size="15" font-weight="700" fill="#c0341d">Aviso: saldo negativo previsto em ~47 dias</text>
@@ -83,55 +130,30 @@
    <text x="46" y="164" font-size="12" fill="#5b6773">R$ 0</text>
   </svg>
  </div>
-</div></section>
-
-<section id="plano"><div class="wrap">
- <div class="eyebrow">Plano de 6 meses</div>
- <h2>Começa pelo lucro. <em>Depois vem o caixa.</em></h2>
- <p class="lead">A primeira etapa já funciona. As próximas se apoiam nela, uma de cada vez.</p>
- <div class="rota">
-  <div class="etapa agora"><span class="est">PRONTO · v0.2</span><small>HOJE</small><h4>Lucro, alertas e comparação</h4><p>Lucro por produto, curva ABC, dinheiro escapando, alertas por grupo e mês contra mês.</p></div>
-  <div class="etapa"><small>MÊS 1-2</small><h4>Afinar com dados reais</h4><p>Rodar vários meses de relatório, corrigir custos errados e ajustar os alertas.</p></div>
-  <div class="etapa"><small>MÊS 2-3</small><h4>Fluxo de caixa</h4><p>Contas a pagar e a receber e extrato do banco.</p></div>
-  <div class="etapa"><small>MÊS 3-4</small><h4>Histórico e imposto</h4><p>Guardar os meses para comparar o ano todo. Simulação de imposto validada pelo contador.</p></div>
-  <div class="etapa"><small>MÊS 5-6</small><h4>Projeção e assistente</h4><p>Caixa previsto para 30, 60 e 90 dias e alertas automáticos.</p></div>
+ <div class="breve3" style="color:var(--ink)">
+  <div style="background:var(--card)"><b>Fluxo de caixa</b><p>Contas a pagar e a receber e extrato do banco. Previsão de 30, 60 e 90 dias com aviso antes do caixa apertar.</p></div>
+  <div style="background:var(--card)"><b>Histórico e imposto</b><p>Guardar os meses para comparar o ano todo. Simulação de imposto (NCM), só depois da validação do contador.</p></div>
+  <div style="background:var(--card)"><b>Assistente</b><p>Perguntas em linguagem simples sobre os números do mercado, com alertas automáticos.</p></div>
  </div>
 </div></section>
 
-
-<section id="perguntas"><div class="wrap">
- <div class="eyebrow">Perguntas e riscos</div>
- <h2>O que o sócio <em>vai perguntar</em>.</h2>
- <div class="faq">
-  <details><summary>Quanto custa?</summary><p>As ferramentas usadas (Python, Flask, a hospedagem na Vercel) têm plano gratuito para um uso como este. O custo real é o tempo de desenvolvimento e de conferência dos dados. O valor de manter online depende do plano da hospedagem: a confirmar antes de fechar.</p></details>
-  <details><summary>Quem vai usar no dia a dia?</summary><p>Quem hoje exporta relatórios do Phoenix. O trabalho novo é enviar o PDF (1 minuto) e olhar a tela. Não é preciso digitar nada nem montar planilha.</p></details>
-  <details><summary>E se o Phoenix mudar o formato do relatório?</summary><p>O leitor foi testado com um formato do Phoenix. Se mudar, o sistema confere a soma com o total impresso e avisa quando alguma linha não é lida. Pergunta a fazer ao Phoenix: dá para exportar em Excel ou CSV? Seria mais estável que PDF.</p></details>
-  <details><summary>Os dados do mercado ficam seguros?</summary><p>O envio de relatório real exige senha. O PDF e a planilha existem só durante o pedido: nada é guardado no servidor. Ainda assim, o relatório trafega pela internet até a hospedagem, então a senha deve ser forte e de uso restrito.</p></details>
-  <details><summary>As metas de margem estão certas?</summary><p>São sugestões por grupo (bebidas, hortifruti, açougue e outros) para começar. Quem conhece o mercado ajusta. Por isso os alertas são "para conferir", não "erro".</p></details>
-  <details><summary>Isso substitui o contador?</summary><p>Não. É análise gerencial. A parte de imposto só entra depois da validação do contador.</p></details>
- </div>
-</div></section>
-
-<section class="dark-bg" id="testar"><div class="wrap">
- <div class="eyebrow">Próximo passo</div>
- <h2>O que falta para <em>rodar com o mercado de verdade</em>.</h2>
- <div class="pedidos">
-  <div class="pedido"><b>Relatórios reais</b><p>Vários meses de "Relatório de lucratividade" exportados do Phoenix, para testar e afinar.</p></div>
-  <div class="pedido"><b>Alguém para conferir</b><p>Uma pessoa do mercado para olhar os alertas e dizer o que é erro de cadastro e o que é promoção.</p></div>
-  <div class="pedido"><b>O contador na conversa</b><p>A parte de imposto só entra depois da validação dele. Isto é análise gerencial.</p></div>
+<section id="testar" style="background:#ebe4d3"><div class="wrap">
+ <div class="eyebrow">Testar agora</div>
+ <h2>Use as ferramentas <em>você mesmo</em>.</h2>
+ <p class="lead">O arquivo de teste é um PDF no formato do Phoenix com dados inventados. Não precisa de senha.</p>
+ <div class="upload" style="margin-top:30px">
+  <div style="flex:1;min-width:240px"><b style="font-family:var(--serif);font-size:1.4rem">Arquivo de teste</b><br><span style="color:var(--muted);font-size:.92rem">Analise na hora, compare novembro com dezembro ou baixe os PDFs para testar o envio.</span></div>
+  <a class="btn dark" href="/analisar-teste">Analisar o arquivo de teste</a><a class="btn" href="/comparar-teste">Comparar os dois meses</a>
+  <a class="btn" href="/static/relatorio-teste-phoenix.pdf" download>Baixar dezembro</a><a class="btn" href="/static/relatorio-teste-mes-anterior.pdf" download>Baixar novembro</a>
  </div>
  {% if liberado %}
- <form class="upload" method="post" enctype="multipart/form-data" action="/analisar" style="background:#ffffff10;border-color:#ffffff44">
-  <div style="flex-basis:100%"><b style="font-family:var(--serif);font-size:1.4rem">Já tem um relatório em mãos?</b><br><span style="color:#c9d6e4;font-size:.92rem">Envie o PDF (até 4 MB). Nada fica guardado no servidor.</span></div>
-  <input type="file" name="pdf" accept="application/pdf" required style="color:#fff"><button class="btn">Analisar relatório</button>
+ <form class="upload" method="post" enctype="multipart/form-data" action="/analisar">
+  <div style="flex-basis:100%"><b style="font-family:var(--serif);font-size:1.4rem">Relatório real</b><br><span style="color:var(--muted);font-size:.92rem">Envie o PDF do Phoenix (até 4 MB). Nada fica guardado no servidor.</span></div>
+  <input type="file" name="pdf" accept="application/pdf" required><button class="btn dark">Analisar relatório</button>
  </form>
  {% else %}
- <div class="cadeado"><div style="flex:1;min-width:240px"><b style="font-family:var(--serif);font-size:1.4rem">🔒 Relatório real: acesso com senha</b><br><span style="color:#c9d6e4;font-size:.92rem">Os dados do mercado são privados. Entre para enviar o PDF do Phoenix.{% if not senha_configurada %} (A senha ainda não foi definida no servidor.){% endif %}</span></div><a class="btn" href="/entrar">Entrar</a></div>
+ <div class="upload"><div style="flex:1;min-width:240px"><b style="font-family:var(--serif);font-size:1.4rem">🔒 Relatório real: acesso com senha</b><br><span style="color:var(--muted);font-size:.92rem">Entre para enviar o PDF do Phoenix.{% if not senha_configurada %} (A senha ainda não foi definida no servidor.){% endif %}</span></div><a class="btn dark" href="/entrar">Entrar</a></div>
  {% endif %}
- <div class="upload" style="background:#ffffff10;border-color:#ffffff44;border-style:solid;margin-top:16px">
-  <div style="flex:1;min-width:240px"><b style="font-family:var(--serif);font-size:1.4rem">Sem o relatório real? Use o arquivo de teste.</b><br><span style="color:#c9d6e4;font-size:.92rem">PDF no mesmo formato do Phoenix, com dados inventados. Analise na hora ou baixe para testar o envio.</span></div>
-  <a class="btn" href="/analisar-teste">Analisar o arquivo de teste</a><a class="btn ghost" href="/static/relatorio-teste-phoenix.pdf" download>Baixar o PDF</a><a class="btn ghost" href="/static/relatorio-teste-mes-anterior.pdf" download>Baixar o mês anterior</a>
- </div>
- <p class="limites">O leitor foi testado com um relatório do Phoenix Commerce 1.2.9.229 (formato "Simplificado"). Em outros formatos o sistema avisa quando a soma não bate.</p>
+ <p class="limites">O leitor foi testado com um relatório do Phoenix Commerce 1.2.9.229 (formato "Simplificado"). Em outros formatos, o sistema avisa quando a soma não bate. Análise gerencial: não substitui o contador.</p>
 </div></section>
 {% endblock %}
