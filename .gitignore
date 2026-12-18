@@ -1,4 +1,8 @@
-node_modules
-dist
-*.tsbuildinfo
-.vercel
+# Dados do mercado são privados: nunca subir para o GitHub
+dados/*
+!dados/.gitkeep
+saidas/
+*.pdf
+*.xlsx
+__pycache__/
+.venv/
