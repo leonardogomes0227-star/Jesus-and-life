@@ -3,6 +3,7 @@ dados/*
 !dados/.gitkeep
 saidas/
 *.pdf
+!static/relatorio-teste-phoenix.pdf
 *.xlsx
 __pycache__/
 .venv/

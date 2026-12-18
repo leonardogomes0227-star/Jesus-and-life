@@ -4,6 +4,7 @@ Nada é guardado no servidor: o PDF e a planilha existem só durante o pedido.
 """
 import base64
 import io
+from pathlib import Path
 
 from flask import Flask, abort, render_template, request
 
@@ -77,8 +78,17 @@ def inicio():
 @app.get("/demo")
 def demonstracao():
     r = analisar(vendas_de_exemplo())
-    return render_template("resultado.html", p=painel(r), demo=True, avisos=[],
+    return render_template("resultado.html", p=painel(r), demo="DEMONSTRAÇÃO", avisos=[],
                            periodo="Exemplo: dezembro/2026 (dados inventados)", xlsx=_xlsx(r, "Exemplo"))
+
+
+ARQUIVO_TESTE = Path(__file__).parent / "static" / "relatorio-teste-phoenix.pdf"
+
+
+@app.get("/analisar-teste")
+def analisar_arquivo_de_teste():
+    """Analisa o PDF de teste (dados inventados) sem precisar enviar nada."""
+    return _responder(ler_pdf(str(ARQUIVO_TESTE)), teste=True)
 
 
 @app.post("/analisar")
@@ -90,10 +100,14 @@ def analisar_pdf():
         leitura = ler_pdf(io.BytesIO(arq.read()))
     except Exception:
         abort(400, "Não consegui ler esse PDF. Ele é o relatório de lucratividade do Phoenix?")
+    return _responder(leitura)
+
+
+def _responder(leitura, teste=False):
     if leitura.vendas.empty:
         abort(400, "Não encontrei vendas nesse PDF. Confira se é o relatório de lucratividade.")
     r = analisar(leitura.vendas)
-    return render_template("resultado.html", p=painel(r), demo=False, avisos=leitura.avisos,
+    return render_template("resultado.html", p=painel(r), demo="ARQUIVO DE TESTE" if teste else "", avisos=leitura.avisos,
                            periodo=leitura.periodo, xlsx=_xlsx(r, leitura.periodo))
 
 

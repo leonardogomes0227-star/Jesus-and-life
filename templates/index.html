@@ -76,6 +76,10 @@
   <div style="flex-basis:100%"><b style="font-family:var(--serif);font-size:1.4rem">Já tem um relatório em mãos?</b><br><span style="color:#c9d6e4;font-size:.92rem">Envie o PDF (até 4 MB). Nada fica guardado no servidor. Este endereço não tem login: prefira testar em um computador de confiança.</span></div>
   <input type="file" name="pdf" accept="application/pdf" required style="color:#fff"><button class="btn">Analisar relatório</button>
  </form>
+ <div class="upload" style="background:#ffffff10;border-color:#ffffff44;border-style:solid;margin-top:16px">
+  <div style="flex:1;min-width:240px"><b style="font-family:var(--serif);font-size:1.4rem">Sem o relatório real? Use o arquivo de teste.</b><br><span style="color:#c9d6e4;font-size:.92rem">PDF no mesmo formato do Phoenix, com dados inventados. Analise na hora ou baixe para testar o envio.</span></div>
+  <a class="btn" href="/analisar-teste">Analisar o arquivo de teste</a><a class="btn ghost" href="/static/relatorio-teste-phoenix.pdf" download>Baixar o PDF</a>
+ </div>
  <p class="limites">O leitor foi testado com um relatório do Phoenix Commerce 1.2.9.229 (formato "Simplificado"). Em outros formatos o sistema avisa quando a soma não bate.</p>
 </div></section>
 {% endblock %}
