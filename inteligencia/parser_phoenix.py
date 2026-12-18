@@ -85,7 +85,7 @@ def parse_linhas(linhas: list[str]) -> Leitura:
     return Leitura(vendas=df, periodo=periodo, total_relatorio=total_rel, avisos=avisos)
 
 
-def ler_pdf(caminho: str) -> Leitura:
+def ler_pdf(caminho) -> Leitura:
     """Abre o PDF do Phoenix e lê todas as páginas."""
     import pdfplumber
 
