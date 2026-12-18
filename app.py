@@ -116,7 +116,7 @@ def inicio():
     cupom = list(prod.head(3).itertuples()) + list(prod[prod["lucro"] < 0].head(1).itertuples()) \
         + list(prod[(prod["lucro"] > 0)].sort_values("margem_pct").head(1).itertuples())
     return render_template("index.html", p=painel(r), cupom=cupom, xlsx=_xlsx(r, "Exemplo"),
-                           comp=comparar(r, ant), metas=METAS_MARGEM)
+                           comp=comparar(r, ant), metas=METAS_MARGEM, n_linhas=len(vendas_de_exemplo(12)))
 
 
 @app.get("/demo")
