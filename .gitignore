@@ -4,6 +4,7 @@ dados/*
 saidas/
 *.pdf
 !static/relatorio-teste-phoenix.pdf
+!static/relatorio-teste-mes-anterior.pdf
 *.xlsx
 __pycache__/
 .venv/

@@ -38,3 +38,14 @@
  <div class="dias-leg"><span>{{ p.barras[0].rotulo }}</span><span>{{ p.barras[-1].rotulo }}</span></div>
 </div>
 {% endmacro %}
+
+{% macro escapando(p) %}
+<div class="esc">
+ <div class="grande"><b>{{ p.imp.total|brl0 }}</b><span>escapando neste período</span></div>
+ <div class="partes">
+  <div class="parte"><b>{{ p.imp.prejuizo|brl0 }}</b><span>em prejuízo direto ({{ p.imp.n_prejuizo }} produtos vendendo abaixo do custo)</span></div>
+  <div class="parte"><b>{{ p.imp.abaixo_meta|brl0 }}</b><span>a menos do que a meta de margem de cada grupo ({{ p.imp.n_margem_baixa }} produtos abaixo da meta)</span></div>
+ </div>
+ <small>Estimativa: soma o prejuízo e o que faltou para cada produto chegar na meta de margem do seu grupo (metas sugeridas, a ajustar com o mercado). Não é garantia de ganho.</small>
+</div>
+{% endmacro %}

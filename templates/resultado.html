@@ -10,7 +10,8 @@
 <section style="padding:40px 0 80px"><div class="wrap">
  {% for a in avisos %}<div class="aviso">⚠ {{ a }}</div>{% endfor %}
  {{ m.kpis(p) }}
- <p><a class="btn dark" download="analise_mercado.xlsx" href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,{{ xlsx }}">Baixar planilha Excel</a></p>
+ {{ m.escapando(p) }}
+ <p style="margin-top:24px" class="nao-imprimir"><a class="btn dark" download="analise_mercado.xlsx" href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,{{ xlsx }}">Baixar planilha Excel</a></p>
  <div class="grade" style="margin-top:28px">{{ m.abc(p) }}<div style="display:grid;gap:24px;align-content:start">{{ m.dias(p) }}</div></div>
  <div style="margin-top:24px">{{ m.alertas(p) }}</div>
  <div class="caixa" style="margin-top:24px"><h3>Os 15 produtos que mais deram lucro</h3><p class="sub">Vendas, lucro e margem de cada um.</p>

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block menu %}<a href="/">← Voltar à apresentação</a>{% endblock %}
+{% block titulo %}Roteiro · Inteligência do Mercado{% endblock %}
+{% block corpo %}
+<section><div class="wrap" style="max-width:900px">
+ <div class="eyebrow">Para quem apresenta</div>
+ <h2>Roteiro de <em>5 minutos</em></h2>
+ <p class="lead">Objetivo único da conversa: o sócio concordar em rodar o sistema com um relatório real do mercado.</p>
+ <table class="roteiro" style="margin-top:30px">
+  <tr><td>0:00</td><td><b>Abertura.</b> Mostrar o título e o cupom. Dizer: "O Phoenix diz o que vendemos, não onde estamos ganhando ou perdendo."</td></tr>
+  <tr><td>0:45</td><td><b>O problema.</b> Descer até "Vender não é lucrar" e contar o caso do produto com custo cadastrado errado.</td></tr>
+  <tr><td>1:30</td><td><b>Ao vivo.</b> Mostrar "escapando neste período", depois a curva ABC e os alertas. Lembrar que os números são inventados.</td></tr>
+  <tr><td>2:45</td><td><b>Mês contra mês.</b> Abrir a comparação completa: quem melhorou, quem piorou, o que foi resolvido.</td></tr>
+  <tr><td>3:30</td><td><b>Plano.</b> Mostrar a linha do tempo e o aviso de caixa (em breve, ilustrativo).</td></tr>
+  <tr><td>4:15</td><td><b>Pedido.</b> "Preciso de 3 meses de relatório do Phoenix e de alguém para conferir os alertas." Fechar nas perguntas e riscos.</td></tr>
+ </table>
+ <h3 style="margin-top:50px">Antes da reunião</h3>
+ <ul class="check">
+  <li>Exportar um relatório real do Phoenix (Relatórios, faturamento, "Ver custos", PDF) e rodar uma vez, em casa. Se achar algo de verdade, é o melhor argumento.</li>
+  <li>Definir a senha do sistema na Vercel (variável <code>APP_SENHA</code>) e entrar para testar o envio real.</li>
+  <li>Conferir se o PDF real foi lido sem avisos. Se houver aviso, anotar a linha de exemplo que o sistema mostra.</li>
+  <li>Testar a página no celular e no computador que vai usar. Tem versão para imprimir (botão "Imprimir / PDF" no topo).</li>
+  <li>Descobrir se o Phoenix exporta Excel ou CSV (mais estável que PDF).</li>
+ </ul>
+ <h3 style="margin-top:40px">Perguntas difíceis</h3>
+ <ul>
+  <li><b>"Quanto vai custar?"</b> Hospedagem tem plano gratuito para esse uso; o custo é o tempo de desenvolvimento. Valor de manter: a confirmar.</li>
+  <li><b>"E se errar?"</b> Por isso o sistema confere a soma com o total do relatório e os alertas são para conferir, não prova de erro.</li>
+  <li><b>"Isso é fiscal?"</b> Não. É gerencial. Imposto só com o contador.</li>
+ </ul>
+</div></section>
+{% endblock %}

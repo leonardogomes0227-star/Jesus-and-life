@@ -71,3 +71,38 @@ def test_curva_abc_primeiro_produto_e_A():
 def test_resumo():
     r = analisar(_ler().vendas)["resumo"]
     assert r["vendas"] == 379.0 and r["lucro"] == 106.0 and r["dias_com_venda"] == 2
+
+
+def test_custo_suspeito_quando_custo_e_muito_maior_que_o_preco():
+    import pandas as pd
+    df = pd.DataFrame([{"data": pd.Timestamp("2026-12-01"), "codigo": "000001", "produto": "AZEITE 500ML", "qtde": 2,
+                        "total": 80.0, "custo": 176.0, "lucro": -96.0}])
+    tipos = set(alertas(df, por_produto(df))["tipo"])
+    assert "CUSTO SUSPEITO" in tipos and "PREJUÍZO" not in tipos
+
+
+def test_meta_de_margem_por_grupo_e_preco_sugerido():
+    import pandas as pd
+    df = pd.DataFrame([{"data": pd.Timestamp("2026-12-01"), "codigo": "000002", "produto": "LEITE INTEGRAL 1L", "qtde": 10,
+                        "total": 100.0, "custo": 92.0, "lucro": 8.0}])
+    a = alertas(df, por_produto(df))
+    baixa = a[a["tipo"] == "MARGEM BAIXA"].iloc[0]["detalhe"]
+    assert "meta de 10%" in baixa and "R$ 10,22" in baixa
+
+
+def test_impacto_soma_prejuizo_e_falta_para_a_meta():
+    from inteligencia.analise import impacto
+    imp = impacto(por_produto(_ler().vendas))
+    assert imp["n_prejuizo"] == 1 and imp["prejuizo"] == 6.0 and imp["total"] > 6.0
+
+
+def test_comparar_meses():
+    from inteligencia.analise import comparar
+    a = analisar(_ler().vendas)
+    c = comparar(a, a)
+    assert c["lucro"]["dif"] == 0 and c["novos_prejuizos"].empty
+
+
+def test_parser_avisa_linha_de_venda_que_nao_foi_lida():
+    l = parse_linhas(["Relatório de lucratividade em Dezembro/2026", "000001 ARROZ", "08/12/26 UN 1 20,00 20,00 14,00"])
+    assert any("não foram lidas" in a for a in l.avisos)
