@@ -1,7 +1,7 @@
 """Gera um PDF de teste no formato do 'Relatório de lucratividade' do Phoenix, com dados INVENTADOS.
 
 Uso (precisa do reportlab, que não faz parte do site):  python scripts/gerar_relatorio_teste.py
-Saída: static/relatorio-teste-phoenix.pdf
+Saída: static/relatorio-teste-phoenix.pdf (dezembro) e static/relatorio-teste-mes-anterior.pdf (novembro)
 """
 import sys
 from pathlib import Path
@@ -18,9 +18,12 @@ def br(v, casas=2):
     return f"{v:,.{casas}f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-def linhas_do_relatorio():
-    df = vendas_de_exemplo().sort_values(["codigo", "data"])
-    out = ["Relatório de lucratividade em Dezembro/2026", "Produto Data UN Qtde. Vlr.Unitário Total R$ Custos R$ Lucro % Valor NF R$",
+MESES = {12: ("Dezembro/2026", "relatorio-teste-phoenix.pdf"), 11: ("Novembro/2026", "relatorio-teste-mes-anterior.pdf")}
+
+
+def linhas_do_relatorio(mes):
+    df = vendas_de_exemplo(mes).sort_values(["codigo", "data"])
+    out = [f"Relatório de lucratividade em {MESES[mes][0]}", "Produto Data UN Qtde. Vlr.Unitário Total R$ Custos R$ Lucro % Valor NF R$",
            "Grupo: GERAL", "SubGrupo: GERAL"]
     for (cod, nome), g in df.groupby(["codigo", "produto"], sort=True):
         out.append(f"{cod} {nome}")
@@ -33,9 +36,9 @@ def linhas_do_relatorio():
     return out
 
 
-def main():
-    saida = RAIZ / "static" / "relatorio-teste-phoenix.pdf"
-    linhas = linhas_do_relatorio()
+def gerar(mes):
+    saida = RAIZ / "static" / MESES[mes][1]
+    linhas = linhas_do_relatorio(mes)
     por_pagina = 62
     paginas = [linhas[i:i + por_pagina] for i in range(0, len(linhas), por_pagina)]
     c = canvas.Canvas(str(saida), pagesize=A4)
@@ -53,6 +56,11 @@ def main():
         c.showPage()
     c.save()
     print(saida, len(paginas), "páginas")
+
+
+def main():
+    for mes in MESES:
+        gerar(mes)
 
 
 if __name__ == "__main__":

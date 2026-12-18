@@ -41,7 +41,7 @@ class Leitura:
 
 def parse_linhas(linhas: list[str]) -> Leitura:
     """Transforma as linhas de texto do relatório em uma tabela (DataFrame)."""
-    registros, avisos = [], []
+    registros, avisos, nao_lidas = [], [], []
     codigo = produto = None
     periodo = ""
     total_rel: dict = {}
@@ -73,6 +73,10 @@ def parse_linhas(linhas: list[str]) -> Leitura:
             )
             continue
 
+        if re.match(r"^\d{2}/\d{2}/\d{2}\s", linha):
+            nao_lidas.append(linha)  # parece uma venda, mas o formato não bateu
+            continue
+
         # Linhas de cabeçalho, subtotais e rodapé são ignoradas
         if linha.startswith(("Subtotal", "Grupo:", "SubGrupo:", "Produto Data", "Página", "Impress", "CNPJ")):
             continue
@@ -81,6 +85,9 @@ def parse_linhas(linhas: list[str]) -> Leitura:
         if m:
             codigo, produto = m.group(1), m.group(2).strip()
 
+    if nao_lidas:
+        avisos.append(f"{len(nao_lidas)} linha(s) parecem vendas mas não foram lidas (formato diferente do esperado). "
+                      f"Exemplo: {nao_lidas[0][:70]}")
     df = pd.DataFrame(registros, columns=COLUNAS)
     return Leitura(vendas=df, periodo=periodo, total_relatorio=total_rel, avisos=avisos)
 

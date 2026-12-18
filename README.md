@@ -1,4 +1,4 @@
-# Inteligência do Mercado (versão 0.1)
+# Inteligência do Mercado (versão 0.2)
 
 Primeira base do **Sistema de Inteligência Financeira**. Ela lê o *Relatório de lucratividade*
 do Phoenix Commerce (PDF) e entrega:
@@ -52,3 +52,14 @@ Ainda **não** faz: fluxo de caixa, impostos, projeções nem assistente. Isso v
 3. **Mês 3:** guardar os dados em banco (SQLite) para comparar mês contra mês.
 4. **Mês 4:** código fiscal (NCM) e simulação de imposto, **validada pelo contador**.
 5. **Mês 5-6:** projeção de caixa (30/60/90 dias), alertas automáticos e o assistente.
+
+
+## Novidades da versão 0.2
+
+- **Dinheiro escapando:** soma o prejuízo e o que faltou para cada produto chegar na meta de margem do seu grupo (`METAS_MARGEM` em `inteligencia/analise.py`, metas sugeridas: ajustar com o mercado).
+- **Alertas melhores:** meta de margem por grupo, preço sugerido para chegar na meta e **custo suspeito** (custo bem maior que o preço de venda, típico de preço de caixa cadastrado como unidade).
+- **Mês contra mês:** `/comparar` recebe dois PDFs (nada fica guardado); `/comparar-teste` usa os arquivos de teste.
+- **Senha:** enviar relatório real exige a variável de ambiente `APP_SENHA` (na Vercel: Settings, Environment Variables, e novo deploy). Sem ela, o envio real fica bloqueado. A demonstração e os arquivos de teste são abertos.
+- **Leitor:** avisa quando há linhas que parecem vendas mas não foram lidas.
+- **Apresentação:** perguntas e riscos, ilustração do fluxo de caixa (não é cálculo real), versão para imprimir (botão "Imprimir / PDF") e `/roteiro` com o roteiro de 5 minutos.
+- **Arquivos de teste:** `python scripts/gerar_relatorio_teste.py` (precisa do `reportlab`) gera dezembro e novembro em `static/`.

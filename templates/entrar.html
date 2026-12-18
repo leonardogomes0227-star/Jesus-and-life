@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block menu %}<a href="/">← Voltar à apresentação</a>{% endblock %}
+{% block corpo %}
+<section><div class="wrap" style="max-width:520px">
+ <div class="eyebrow">Área protegida</div>
+ <h2>Entrar para enviar <em>relatórios reais</em></h2>
+ {% if not senha_configurada %}
+  <div class="aviso">O envio de relatório real está <b>bloqueado</b> porque ainda não foi definida a senha do sistema. Quem administra o site define a variável <code>APP_SENHA</code> na Vercel (Settings, Environment Variables) e faz um novo deploy.</div>
+  <p class="lead" style="font-size:1rem">Enquanto isso, a demonstração e o arquivo de teste (dados inventados) funcionam normalmente.</p>
+  <p><a class="btn dark" href="/">Voltar</a></p>
+ {% else %}
+  <p class="lead" style="font-size:1rem">Os dados do mercado são privados. A senha evita que qualquer pessoa com o link envie ou veja relatórios.</p>
+  {% if erro %}<div class="aviso" style="background:#ffe3dd;border-color:var(--red)">{{ erro }}</div>{% endif %}
+  <form method="post" style="display:grid;gap:14px;margin-top:20px">
+   <input type="password" name="senha" placeholder="Senha" autofocus required style="padding:14px;font:inherit;border:2px solid var(--ink);border-radius:8px">
+   <button class="btn dark">Entrar</button>
+  </form>
+ {% endif %}
+</div></section>
+{% endblock %}

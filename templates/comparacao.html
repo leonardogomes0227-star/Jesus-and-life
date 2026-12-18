@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block menu %}<a href="/comparar">← Nova comparação</a>{% endblock %}
+{% block titulo %}Comparação · Inteligência do Mercado{% endblock %}
+{% block corpo %}
+{% macro cartao(rotulo, v, formato) %}
+ <div class="kpi"><b class="{{ 'up' if v.dif > 0 else 'down' if v.dif < 0 else '' }}">{{ v.dif|sinal(1) if formato == 'pp' else (v.dif|sinal(0)) }}{{ ' p.p.' if formato == 'pp' else '' }}</b>
+  <span>{{ rotulo }}</span><em>{% if formato == 'pp' %}{{ v.anterior|pct }} → {{ v.atual|pct }}{% else %}{{ v.anterior|brl0 }} → {{ v.atual|brl0 }} ({{ v.pct|sinal(1) }}%){% endif %}</em></div>
+{% endmacro %}
+{% macro linhas(df, campo, sufixo, vazio) %}
+ {% for x in df.itertuples() %}{% set val = x.dif_margem if campo == 'margem' else x.dif_lucro %}
+  <div class="mov"><span>{{ x.produto|nome }}</span><b class="{{ 'up' if val > 0 else 'down' }}">{{ val|sinal(1) if campo == 'margem' else val|sinal(0) }}{{ sufixo }}</b></div>
+ {% else %}<p class="sub">{{ vazio }}</p>{% endfor %}
+{% endmacro %}
+<header class="topo-res"><div class="wrap">
+ {% if demo %}<span class="aviso-demo">{{ demo }} · todos os números e produtos são inventados</span>{% endif %}
+ <h1>{{ pb }} → {{ pa }}</h1>
+</div></header>
+<section style="padding:40px 0 80px"><div class="wrap">
+ {% for a in avisos %}<div class="aviso">⚠ {{ a }}</div>{% endfor %}
+ <div class="delta">{{ cartao('Variação do lucro', c.lucro, 'rs') }}{{ cartao('Variação das vendas', c.vendas, 'rs') }}{{ cartao('Variação da margem', c.margem, 'pp') }}</div>
+ <div class="caixa"><h3>Dinheiro escapando</h3><p class="sub">Prejuízo mais o que faltou para a meta de margem de cada grupo.</p>
+  <div class="mov"><span>{{ pb }}</span><b>{{ ib.total|brl0 }}</b></div><div class="mov"><span>{{ pa }}</span><b class="{{ 'down' if ia.total > ib.total else 'up' }}">{{ ia.total|brl0 }}</b></div></div>
+ <div class="grade" style="margin-top:24px">
+  <div class="caixa"><h3>Problemas novos</h3><p class="sub">Vendiam com lucro e passaram a dar prejuízo.</p>{{ linhas(c.novos_prejuizos, 'margem', ' p.p.', 'Nenhum produto novo com prejuízo.') }}</div>
+  <div class="caixa"><h3>Problemas resolvidos</h3><p class="sub">Davam prejuízo e voltaram ao lucro.</p>{{ linhas(c.resolvidos, 'margem', ' p.p.', 'Nenhum produto saiu do prejuízo.') }}</div>
+ </div>
+ <div class="grade" style="margin-top:24px">
+  <div class="caixa"><h3>Margem que mais subiu</h3><p class="sub">Em pontos percentuais.</p>{{ linhas(c.melhoraram, 'margem', ' p.p.', 'Nenhum produto melhorou a margem.') }}</div>
+  <div class="caixa"><h3>Margem que mais caiu</h3><p class="sub">Em pontos percentuais.</p>{{ linhas(c.pioraram, 'margem', ' p.p.', 'Nenhum produto piorou a margem.') }}</div>
+ </div>
+ <div class="grade" style="margin-top:24px">
+  <div class="caixa"><h3>Quem mais aumentou o lucro</h3><p class="sub">Diferença em reais.</p>{{ linhas(c.maiores_lucro, 'lucro', '', 'Nenhum produto aumentou o lucro.') }}</div>
+  <div class="caixa"><h3>Quem mais reduziu o lucro</h3><p class="sub">Diferença em reais.</p>{{ linhas(c.menores_lucro, 'lucro', '', 'Nenhum produto reduziu o lucro.') }}</div>
+ </div>
+</div></section>
+{% endblock %}

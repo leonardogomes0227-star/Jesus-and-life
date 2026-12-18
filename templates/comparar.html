@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block menu %}<a href="/">← Voltar à apresentação</a>{% endblock %}
+{% block titulo %}Mês contra mês · Inteligência do Mercado{% endblock %}
+{% block corpo %}
+<section><div class="wrap" style="max-width:820px">
+ <div class="eyebrow">Mês contra mês</div>
+ <h2>O mercado <em>melhorou ou piorou</em>?</h2>
+ <p class="lead">Envie o relatório do mês atual e o do mês anterior. O sistema mostra o que mudou em vendas, lucro e margem, quem melhorou, quem piorou e quais problemas surgiram ou foram resolvidos.</p>
+ {% if liberado %}
+ <form class="upload" method="post" enctype="multipart/form-data" action="/comparar">
+  <label style="flex-basis:100%"><b>Mês atual</b><br><input type="file" name="atual" accept="application/pdf" required></label>
+  <label style="flex-basis:100%"><b>Mês anterior</b><br><input type="file" name="anterior" accept="application/pdf" required></label>
+  <button class="btn dark">Comparar</button>
+ </form>
+ {% else %}
+ <div class="aviso">Para comparar relatórios reais é preciso entrar com a senha. <a href="/entrar?volta=/comparar"><b>Entrar</b></a></div>
+ {% endif %}
+ <p style="margin-top:26px"><a class="btn" href="/comparar-teste">Ver com os arquivos de teste (dados inventados)</a></p>
+ <p class="limites">Cada PDF tem até 4 MB. Nada fica guardado no servidor.</p>
+</div></section>
+{% endblock %}

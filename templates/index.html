@@ -35,10 +35,24 @@
  <div class="eyebrow">Ao vivo</div>
  <h2>Isto é o que o sócio <em>vê na tela</em>.</h2>
  <span class="aviso-demo">DADOS INVENTADOS · mercado fictício, dezembro/2026</span>
+ {{ m.escapando(p) }}
  {{ m.kpis(p) }}
  <div class="grade">{{ m.abc(p) }}<div style="display:grid;gap:24px;align-content:start">{{ m.alertas(p, 4) }}{{ m.dias(p) }}</div></div>
  <p style="margin-top:34px"><a class="btn dark" href="/demo">Abrir o painel completo</a>
   <a class="btn" style="margin-left:10px" download="analise_exemplo.xlsx" href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,{{ xlsx }}">Baixar a planilha de exemplo</a></p>
+</div></section>
+
+
+<section id="mes"><div class="wrap">
+ <div class="eyebrow">Mês contra mês</div>
+ <h2>Melhorou ou piorou? <em>O sistema responde.</em></h2>
+ <p class="lead">Com os relatórios de dois meses, o sistema mostra o que mudou e quais problemas surgiram ou foram resolvidos. Exemplo: novembro contra dezembro do mercado fictício.</p>
+ <div class="delta">
+  <div class="kpi"><b class="{{ 'up' if comp.lucro.dif > 0 else 'down' }}">{{ comp.lucro.dif|sinal(0) }}</b><span>Variação do lucro</span><em>{{ comp.lucro.anterior|brl0 }} → {{ comp.lucro.atual|brl0 }}</em></div>
+  <div class="kpi"><b class="{{ 'up' if comp.margem.dif > 0 else 'down' }}">{{ comp.margem.dif|sinal(1) }} p.p.</b><span>Variação da margem</span><em>{{ comp.margem.anterior|pct }} → {{ comp.margem.atual|pct }}</em></div>
+  <div class="kpi"><b>{{ comp.novos_prejuizos|length }} novo · {{ comp.resolvidos|length }} resolvido</b><span>Problemas de prejuízo</span><em>quem passou a perder e quem voltou ao lucro</em></div>
+ </div>
+ <p><a class="btn dark" href="/comparar-teste">Ver a comparação completa</a> <a class="btn" style="margin-left:10px" href="/comparar">Comparar dois relatórios</a></p>
 </div></section>
 
 <section class="dark-bg"><div class="wrap">
@@ -51,16 +65,50 @@
  </div>
 </div></section>
 
+
+<section style="background:#ebe4d3"><div class="wrap">
+ <div class="eyebrow">Em breve</div>
+ <h2>Saber <em>antes</em> que o caixa aperta.</h2>
+ <p class="lead">A próxima etapa lê contas a pagar, contas a receber e o extrato do banco para prever o saldo dos próximos 30, 60 e 90 dias. É assim que o alerta vai aparecer.</p>
+ <div class="caixa caixa-ilus" style="margin-top:30px"><span class="ilus-tag">ILUSTRAÇÃO · NÃO É CÁLCULO REAL</span>
+  <h3>Saldo previsto do caixa</h3><p class="sub">Exemplo de como o aviso vai aparecer. Ainda não está pronto.</p>
+  <svg viewBox="0 0 900 260" width="100%" role="img" aria-label="Ilustração de saldo de caixa previsto caindo abaixo de zero perto do dia 47">
+   <line x1="40" y1="170" x2="880" y2="170" stroke="#14212e" stroke-width="2"/>
+   <path d="M40 90 C140 80 220 110 300 120 S430 175 480 210 S640 190 700 140 S820 70 880 60" fill="none" stroke="#0e2740" stroke-width="4"/>
+   <path d="M40 170 L40 90 C140 80 220 110 300 120 S430 175 480 210 S560 205 580 170 Z" fill="#c0341d22"/>
+   <circle cx="445" cy="170" r="9" fill="#c0341d"/>
+   <line x1="445" y1="170" x2="445" y2="48" stroke="#c0341d" stroke-width="2" stroke-dasharray="5 4"/>
+   <text x="458" y="44" font-size="15" font-weight="700" fill="#c0341d">Aviso: saldo negativo previsto em ~47 dias</text>
+   <text x="40" y="245" font-size="13" fill="#5b6773">hoje</text><text x="440" y="245" font-size="13" fill="#5b6773">dia 47</text><text x="850" y="245" font-size="13" fill="#5b6773">dia 90</text>
+   <text x="46" y="164" font-size="12" fill="#5b6773">R$ 0</text>
+  </svg>
+ </div>
+</div></section>
+
 <section id="plano"><div class="wrap">
  <div class="eyebrow">Plano de 6 meses</div>
  <h2>Começa pelo lucro. <em>Depois vem o caixa.</em></h2>
  <p class="lead">A primeira etapa já funciona. As próximas se apoiam nela, uma de cada vez.</p>
  <div class="rota">
-  <div class="etapa agora"><span class="est">PRONTO · v0.1</span><small>HOJE</small><h4>Lucro por produto</h4><p>Resumo, curva ABC, alertas e planilha a partir do relatório do Phoenix.</p></div>
+  <div class="etapa agora"><span class="est">PRONTO · v0.2</span><small>HOJE</small><h4>Lucro, alertas e comparação</h4><p>Lucro por produto, curva ABC, dinheiro escapando, alertas por grupo e mês contra mês.</p></div>
   <div class="etapa"><small>MÊS 1-2</small><h4>Afinar com dados reais</h4><p>Rodar vários meses de relatório, corrigir custos errados e ajustar os alertas.</p></div>
   <div class="etapa"><small>MÊS 2-3</small><h4>Fluxo de caixa</h4><p>Contas a pagar e a receber e extrato do banco.</p></div>
-  <div class="etapa"><small>MÊS 3-4</small><h4>Histórico e imposto</h4><p>Comparar mês contra mês. Simulação de imposto validada pelo contador.</p></div>
+  <div class="etapa"><small>MÊS 3-4</small><h4>Histórico e imposto</h4><p>Guardar os meses para comparar o ano todo. Simulação de imposto validada pelo contador.</p></div>
   <div class="etapa"><small>MÊS 5-6</small><h4>Projeção e assistente</h4><p>Caixa previsto para 30, 60 e 90 dias e alertas automáticos.</p></div>
+ </div>
+</div></section>
+
+
+<section id="perguntas"><div class="wrap">
+ <div class="eyebrow">Perguntas e riscos</div>
+ <h2>O que o sócio <em>vai perguntar</em>.</h2>
+ <div class="faq">
+  <details><summary>Quanto custa?</summary><p>As ferramentas usadas (Python, Flask, a hospedagem na Vercel) têm plano gratuito para um uso como este. O custo real é o tempo de desenvolvimento e de conferência dos dados. O valor de manter online depende do plano da hospedagem: a confirmar antes de fechar.</p></details>
+  <details><summary>Quem vai usar no dia a dia?</summary><p>Quem hoje exporta relatórios do Phoenix. O trabalho novo é enviar o PDF (1 minuto) e olhar a tela. Não é preciso digitar nada nem montar planilha.</p></details>
+  <details><summary>E se o Phoenix mudar o formato do relatório?</summary><p>O leitor foi testado com um formato do Phoenix. Se mudar, o sistema confere a soma com o total impresso e avisa quando alguma linha não é lida. Pergunta a fazer ao Phoenix: dá para exportar em Excel ou CSV? Seria mais estável que PDF.</p></details>
+  <details><summary>Os dados do mercado ficam seguros?</summary><p>O envio de relatório real exige senha. O PDF e a planilha existem só durante o pedido: nada é guardado no servidor. Ainda assim, o relatório trafega pela internet até a hospedagem, então a senha deve ser forte e de uso restrito.</p></details>
+  <details><summary>As metas de margem estão certas?</summary><p>São sugestões por grupo (bebidas, hortifruti, açougue e outros) para começar. Quem conhece o mercado ajusta. Por isso os alertas são "para conferir", não "erro".</p></details>
+  <details><summary>Isso substitui o contador?</summary><p>Não. É análise gerencial. A parte de imposto só entra depois da validação do contador.</p></details>
  </div>
 </div></section>
 
@@ -72,13 +120,17 @@
   <div class="pedido"><b>Alguém para conferir</b><p>Uma pessoa do mercado para olhar os alertas e dizer o que é erro de cadastro e o que é promoção.</p></div>
   <div class="pedido"><b>O contador na conversa</b><p>A parte de imposto só entra depois da validação dele. Isto é análise gerencial.</p></div>
  </div>
+ {% if liberado %}
  <form class="upload" method="post" enctype="multipart/form-data" action="/analisar" style="background:#ffffff10;border-color:#ffffff44">
-  <div style="flex-basis:100%"><b style="font-family:var(--serif);font-size:1.4rem">Já tem um relatório em mãos?</b><br><span style="color:#c9d6e4;font-size:.92rem">Envie o PDF (até 4 MB). Nada fica guardado no servidor. Este endereço não tem login: prefira testar em um computador de confiança.</span></div>
+  <div style="flex-basis:100%"><b style="font-family:var(--serif);font-size:1.4rem">Já tem um relatório em mãos?</b><br><span style="color:#c9d6e4;font-size:.92rem">Envie o PDF (até 4 MB). Nada fica guardado no servidor.</span></div>
   <input type="file" name="pdf" accept="application/pdf" required style="color:#fff"><button class="btn">Analisar relatório</button>
  </form>
+ {% else %}
+ <div class="cadeado"><div style="flex:1;min-width:240px"><b style="font-family:var(--serif);font-size:1.4rem">🔒 Relatório real: acesso com senha</b><br><span style="color:#c9d6e4;font-size:.92rem">Os dados do mercado são privados. Entre para enviar o PDF do Phoenix.{% if not senha_configurada %} (A senha ainda não foi definida no servidor.){% endif %}</span></div><a class="btn" href="/entrar">Entrar</a></div>
+ {% endif %}
  <div class="upload" style="background:#ffffff10;border-color:#ffffff44;border-style:solid;margin-top:16px">
   <div style="flex:1;min-width:240px"><b style="font-family:var(--serif);font-size:1.4rem">Sem o relatório real? Use o arquivo de teste.</b><br><span style="color:#c9d6e4;font-size:.92rem">PDF no mesmo formato do Phoenix, com dados inventados. Analise na hora ou baixe para testar o envio.</span></div>
-  <a class="btn" href="/analisar-teste">Analisar o arquivo de teste</a><a class="btn ghost" href="/static/relatorio-teste-phoenix.pdf" download>Baixar o PDF</a>
+  <a class="btn" href="/analisar-teste">Analisar o arquivo de teste</a><a class="btn ghost" href="/static/relatorio-teste-phoenix.pdf" download>Baixar o PDF</a><a class="btn ghost" href="/static/relatorio-teste-mes-anterior.pdf" download>Baixar o mês anterior</a>
  </div>
  <p class="limites">O leitor foi testado com um relatório do Phoenix Commerce 1.2.9.229 (formato "Simplificado"). Em outros formatos o sistema avisa quando a soma não bate.</p>
 </div></section>

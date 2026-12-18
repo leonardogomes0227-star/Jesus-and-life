@@ -16,16 +16,24 @@ PRODUTOS = [
     ("PAPEL HIGIÊNICO 12UN", 21.90, 15, 7), ("SABÃO EM PÓ 1KG", 15.90, 13, 6), ("MACARRÃO 500G", 4.20, 15, 16),
     ("CARTELA OVO C/12", 14.00, -8, 15), ("CARVÃO 3KG", 19.90, 6, 5), ("QUEIJO MUSSARELA KG", 49.90, 19, 4),
     ("BISCOITO RECHEADO", 3.50, 24, 17), ("MARGARINA 500G", 8.90, 4, 9), ("SORVETE 2L", 22.90, 21, 3),
+    ("AZEITE EXTRA VIRGEM 500ML", 39.90, -120, 1.2),  # custo cadastrado como caixa: "custo suspeito"
 ]
 
+# Como o mês anterior (novembro) era diferente: margens um pouco menores, dois problemas que depois foram corrigidos.
+NOVEMBRO = {"ajuste": -1.5, "margens": {"MARGARINA 500G": -3, "AZEITE EXTRA VIRGEM 500ML": 12}}
 
-def vendas_de_exemplo(dias: int = 30, semente: int = 7) -> pd.DataFrame:
-    rng = random.Random(semente)
+
+def vendas_de_exemplo(mes: int = 12, dias: int = 30, semente: int | None = None) -> pd.DataFrame:
+    """mes=12 é o período principal da demonstração; mes=11 é o mês anterior, para a comparação."""
+    anterior = mes == 11
+    rng = random.Random(semente if semente is not None else (3 if anterior else 7))
     linhas = []
     for dia in range(1, dias + 1):
-        data = pd.Timestamp(date(2026, 12, dia))
+        data = pd.Timestamp(date(2026, mes, dia))
         fim_de_semana = data.weekday() >= 4
         for i, (nome, preco, margem, media) in enumerate(PRODUTOS, start=1):
+            if anterior:
+                margem = NOVEMBRO["margens"].get(nome, margem + NOVEMBRO["ajuste"])
             qtde = max(0, round(rng.gauss(media * (1.3 if fim_de_semana else 1), media * 0.3)))
             if qtde == 0:
                 continue
@@ -33,7 +41,7 @@ def vendas_de_exemplo(dias: int = 30, semente: int = 7) -> pd.DataFrame:
             custo = round(total * (1 - margem / 100), 2)
             linhas.append({"data": data, "codigo": f"{i:06d}", "produto": nome, "qtde": qtde,
                            "total": total, "custo": custo, "lucro": round(total - custo, 2)})
-    # uma venda grande de atacado, para mostrar o alerta de venda atípica
-    linhas.append({"data": pd.Timestamp(date(2026, 12, 12)), "codigo": f"{9:06d}", "produto": "WHISKY 900ML", "qtde": 75,
-                   "total": 8992.5, "custo": 6474.6, "lucro": 2517.9})
+    if not anterior:  # uma venda grande de atacado, para mostrar o alerta de venda atípica
+        linhas.append({"data": pd.Timestamp(date(2026, 12, 12)), "codigo": f"{9:06d}", "produto": "WHISKY 900ML", "qtde": 75,
+                       "total": 8992.5, "custo": 6474.6, "lucro": 2517.9})
     return pd.DataFrame(linhas)

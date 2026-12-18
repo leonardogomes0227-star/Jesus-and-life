@@ -107,14 +107,31 @@ td{padding:9px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabu
 footer{background:#0a1d30;color:#8ea3b8;padding:32px 0;font-size:.85rem}
 .topo-res{background:var(--navy);color:#fff;padding:46px 0 40px}.topo-res h1{font-size:clamp(2rem,4vw,3rem)}
 .aviso{background:#fff1d6;border-left:5px solid #e0a100;padding:12px 16px;border-radius:0 8px 8px 0;margin:0 0 14px}
+.esc{background:var(--navy);color:#fff;border-radius:18px;padding:34px 38px;margin:30px 0 0;display:grid;grid-template-columns:auto 1fr;gap:44px;align-items:center}
+.esc .grande b{display:block;font-family:var(--serif);font-size:clamp(2.6rem,6vw,4.2rem);line-height:1;color:var(--tag)}.esc .grande span{color:#c9d6e4;font-size:.95rem}
+.esc .partes{display:grid;grid-template-columns:1fr 1fr;gap:22px}.esc .parte{border-left:3px solid var(--tag);padding-left:16px}
+.esc .parte b{font-family:var(--serif);font-size:1.7rem;display:block}.esc .parte span{color:#c9d6e4;font-size:.88rem}
+.esc small{grid-column:1/-1;color:#9fb3c8;font-size:.78rem}
+.delta{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:30px 0}
+.delta .kpi b.up{color:var(--green)}.delta .kpi b.down{color:var(--red)}.delta .kpi em{font-style:normal;font-size:.85rem;color:var(--muted);display:block;margin-top:2px}
+.mov{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:.9rem}.mov:first-of-type{border-top:0}.mov b.up{color:var(--green)}.mov b.down{color:var(--red)}
+.faq{margin-top:34px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.faq details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px}.faq summary{cursor:pointer;font-weight:700;font-family:var(--serif);font-size:1.12rem}
+.faq details[open] summary{margin-bottom:8px}.faq p{margin:0;color:var(--muted);font-size:.93rem}
+.caixa-ilus{position:relative}.ilus-tag{position:absolute;top:16px;right:16px;background:var(--ink);color:#fff;font-size:.7rem;font-weight:800;letter-spacing:1px;padding:4px 10px;border-radius:5px}
+.roteiro{width:100%}.roteiro td{vertical-align:top;padding:14px 10px}.roteiro td:first-child{white-space:nowrap;font-family:var(--serif);font-weight:700;font-size:1.1rem;color:var(--red)}
+.check{list-style:none;padding:0}.check li{padding:7px 0 7px 32px;position:relative}.check li:before{content:"☐";position:absolute;left:0;font-size:1.2rem}
+.cadeado{background:#ffffff10;border:1px solid #ffffff33;border-radius:12px;padding:18px 22px;margin-top:30px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+@media print{nav,.nao-imprimir,.btn{display:none!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}section{padding:36px 0;break-inside:avoid}.hero{padding:30px 0}details{open:true}.cupom{transform:none}}
 @media(max-width:860px){.hero .wrap,.duas,.grade,.passos,.pedidos{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}
  .passo+.passo{border-left:0;padding-left:0;margin-top:30px}.rota{grid-template-columns:1fr}.rota:before{display:none}.etapa{padding:0 0 24px 34px}.etapa:before{top:2px}
- .caso{grid-template-columns:1fr}.barra{grid-template-columns:110px 1fr 70px}.cupom{transform:none}nav div a:not(.btn){display:none}section{padding:64px 0}.hero .btn+.btn{margin:12px 0 0}}
+ .caso{grid-template-columns:1fr}.esc{grid-template-columns:1fr;gap:22px;padding:26px}.esc .partes,.delta,.faq{grid-template-columns:1fr}.barra{grid-template-columns:110px 1fr 70px}.cupom{transform:none}nav div a:not(.btn){display:none}section{padding:64px 0}.hero .btn+.btn{margin:12px 0 0}}
 </style>
 </head>
 <body>
 <nav><div class="wrap"><b><i>IM</i>Inteligência do Mercado</b>
-<div>{% block menu %}<a href="/#problema">O problema</a><a href="/#ao-vivo">Ao vivo</a><a href="/#plano">Plano</a><a href="/#testar">Testar</a>{% endblock %}</div></div></nav>
+<div>{% block menu %}<a href="/#problema">O problema</a><a href="/#ao-vivo">Ao vivo</a><a href="/#plano">Plano</a><a href="/#perguntas">Perguntas</a><a href="/#testar">Testar</a><a href="#" onclick="window.print();return false">Imprimir / PDF</a>{% endblock %}</div></div></nav>
 {% block corpo %}{% endblock %}
-<footer><div class="wrap">Inteligência do Mercado · versão 0.1 · Análise gerencial, não substitui o contador. Os números desta página de apresentação são de um mercado fictício.</div></footer>
+<footer><div class="wrap">Inteligência do Mercado · versão 0.2 · Análise gerencial, não substitui o contador. Os números das páginas de apresentação são de um mercado fictício.
+ <span class="nao-imprimir"> · <a href="/roteiro">Roteiro de apresentação</a>{% if liberado %} · <a href="/sair">Sair</a>{% endif %}</span></div></footer>
 </body></html>
