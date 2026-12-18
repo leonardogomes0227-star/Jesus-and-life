@@ -1,33 +1,54 @@
-# Livre
+# Inteligência do Mercado (versão 0.1)
 
-Devocional e apoio a hábitos para jovens cristãos brasileiros. Vite + React + TypeScript + Tailwind + react-router-dom.
-Dados só no `localStorage` (chave `livre.v1`), sem backend.
+Primeira base do **Sistema de Inteligência Financeira**. Ela lê o *Relatório de lucratividade*
+do Phoenix Commerce (PDF) e entrega:
 
-```bash
-npm install
-npm run dev     # desenvolvimento
-npm run build   # produção (dist/)
-```
+- resumo do período (vendas, custo, lucro, margem, venda média por dia);
+- lucro e margem **por produto**;
+- **curva ABC** (os produtos que sustentam o lucro);
+- **alertas**: produto com prejuízo, margem baixa e venda atípica;
+- planilha Excel com tudo isso e um painel web simples.
 
-## Publicação (Vercel)
+Ainda **não** faz: fluxo de caixa, impostos, projeções nem assistente. Isso vem nas próximas etapas (ver abaixo).
 
-- **Produção = branch `main`.** Todo merge na `main` publica sozinho em produção.
-- Branches `claude/...` geram apenas *Preview*; não alteram o endereço principal.
-- Para saber qual versão está aberta: **Ajustes → Sobre esta versão** mostra o código do deploy (7 primeiros caracteres do commit). Compare com o commit do deploy na Vercel.
-- O app avisa sozinho quando há versão mais nova (barra "Há uma versão nova do Livre") e atualiza com um toque.
-- `vercel.json` define rotas da SPA e cache: `index.html`, `sw.js` e `version.json` nunca ficam em cache; `/assets` fica em cache longo.
+## Como rodar
 
-## Bíblia
+1. Instale o Python 3.10 ou mais novo (python.org). No Windows, marque "Add Python to PATH".
+2. Abra um terminal na pasta do projeto e instale as peças:
 
-Texto ACF em `public/data-acf/<livro>.json`. Confirme a licença antes de divulgar em larga escala (ver `public/data-acf/FONTE.txt`).
+       pip install -r requirements.txt
 
-## Qualidade do conteúdo
+3. Gere o relatório no Phoenix: **Relatórios > faturamento**, marque **Ver custos**, escolha o período e
+   marque "Todos" em tipo de documento e tipo de operação. Salve como PDF na pasta `dados/`.
+4. Duas formas de usar:
 
-- `npm run verificar:versiculos` compara todas as citações bíblicas do app com o texto real da ACF (`public/data-acf/`). Com `-- --fix`, corrige as citações diferentes. Rode sempre que alterar o conteúdo.
-- `docs/conteudo-para-revisao.md` reúne todo o texto do app para revisão de um pastor e de um psicólogo (gerado por `scripts/exportar-conteudo.ts`).
-- `docs/LICENCA-ACF.md` explica a situação da licença da ACF, traz um modelo de carta de pedido de autorização e o caminho para trocar por uma versão de domínio público.
-- Lembretes: em **Ajustes → Lembretes no calendário** o usuário baixa um arquivo `.ics`; o calendário do celular faz os avisos (o app não envia notificações).
+       python -m inteligencia dados/relatorio.pdf      # gera saidas/relatorio_analise.xlsx
+       python app.py                                   # painel em http://127.0.0.1:5000
 
-## Estudo da Palavra
+5. Para conferir que está tudo certo: `python -m pytest`
 
-`/estudo`: o usuário escolhe um trecho (ou parte de um capítulo) e segue 5 passos: Ler, Observar, Interpretar, Aplicar e Orar. Salva sozinho a cada alteração (`state.studies`), gera um resumo para copiar ou compartilhar e permite guardar a oração como pedido. Atalhos: Início ("Estudar esta passagem"), Bíblia e o leitor de capítulos.
+## Como o projeto é organizado
+
+| Arquivo | Para que serve |
+|---|---|
+| `inteligencia/parser_phoenix.py` | Lê o PDF e transforma em tabela. Confere a soma com o total impresso no relatório. |
+| `inteligencia/analise.py` | Cálculos: margem, curva ABC, alertas. É aqui que entram as regras novas. |
+| `inteligencia/exportar.py` | Gera a planilha Excel. |
+| `app.py` | Painel web local (Flask). |
+| `tests/` | Testes automáticos com dados inventados. |
+
+## Cuidados
+
+- **Os dados do mercado são privados.** A pasta `dados/` e os arquivos PDF/Excel estão no `.gitignore`: não os suba para o GitHub.
+- O painel roda só no seu computador (127.0.0.1). Não o coloque na internet sem antes ter login, HTTPS e backup.
+- Os alertas são convites para conferir, não prova de erro. Prejuízo pode ser promoção ou custo cadastrado errado.
+- Isso é análise gerencial. Não substitui o contador.
+- O leitor foi testado com UM relatório (Phoenix Commerce 1.2.9.229, formato "Simplificado"). Outros formatos podem falhar; o programa avisa quando a soma não bate.
+
+## Próximos passos (alinhados ao plano de 6 meses)
+
+1. **Mês 1-2:** rodar com vários meses de relatório, corrigir cadastros de custo e ajustar os alertas.
+2. **Mês 2-3:** ler também contas a pagar/receber e extrato do banco (OFX) para o **fluxo de caixa**.
+3. **Mês 3:** guardar os dados em banco (SQLite) para comparar mês contra mês.
+4. **Mês 4:** código fiscal (NCM) e simulação de imposto, **validada pelo contador**.
+5. **Mês 5-6:** projeção de caixa (30/60/90 dias), alertas automáticos e o assistente.
