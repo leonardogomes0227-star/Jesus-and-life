@@ -8,3 +8,4 @@ saidas/
 *.xlsx
 __pycache__/
 .venv/
+!static/conf/exemplo-espelho.pdf

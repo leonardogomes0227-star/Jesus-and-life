@@ -187,7 +187,9 @@
 
   function textoComprovante(rec, s) {
     const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
-    const L = ['*Divergência no recebimento*', 'Fornecedor: ' + (rec.fornecedor || '-'), 'Nota: ' + (rec.numero || '-') + (rec.emissao ? ' (' + rec.emissao.split('-').reverse().join('/') + ')' : '')];
+    const L = ['*Divergência no recebimento*'];
+    if (rec.loja) L.push('Loja: ' + rec.loja);
+    L.push('Fornecedor: ' + (rec.fornecedor || '-'), 'Nota: ' + (rec.numero || '-') + (rec.emissao ? ' (' + rec.emissao.split('-').reverse().join('/') + ')' : ''));
     s.faltas.forEach((f) => L.push('Faltou: ' + f.qtd + ' x ' + f.it.desc + ' (' + brl(f.valor) + ')'));
     s.sobras.forEach((f) => L.push('Sobrou: ' + f.qtd + ' x ' + f.it.desc));
     s.avarias.forEach((f) => L.push('Com defeito: ' + f.qtd + ' x ' + f.it.desc + ' (' + brl(f.valor) + ')'));
@@ -195,6 +197,7 @@
     s.validades.filter((v) => v.classe === 'vencido').forEach((v) => L.push('Vencido: ' + v.it.desc));
     L.push('Total a reclamar: ' + brl(s.perdaEvitada));
     if (rec.motorista && rec.motorista.nome) L.push('Motorista: ' + rec.motorista.nome);
+    if (rec.conferente) L.push('Conferido por: ' + rec.conferente);
     return L.join('\n');
   }
 
