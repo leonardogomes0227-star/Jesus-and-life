@@ -18,6 +18,7 @@ def test_service_worker_e_manifesto():
     assert r.status_code == 200 and r.headers["Service-Worker-Allowed"] == "/" and b"caches" in r.data
     assert c.get("/manifest.webmanifest").status_code == 200
     assert c.get("/plano").status_code == 200
+    assert c.get("/estilos").status_code == 200
     for arq in ("app.js", "nucleo.js", "style.css", "exemplo-nfe.xml", "exemplo-pedido.txt", "exemplo-espelho.pdf", "pdf.min.js", "pdf.worker.min.js"):
         assert c.get("/static/conf/" + arq).status_code == 200
 
