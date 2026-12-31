@@ -202,8 +202,9 @@
     s.avarias.forEach((f) => L.push('Com defeito: ' + f.qtd + ' x ' + f.it.desc + ' (' + brl(f.valor) + ')'));
     s.precos.forEach((f) => L.push('Preço acima do pedido: ' + f.it.desc + ' (pedido ' + brl(f.it.ped.preco) + ', nota ' + brl(f.it.preco) + ')'));
     (s.pd || []).forEach((d) => L.push(textoPedidoDiv(d) + (d.valor ? ' (' + brl(d.valor) + ')' : '')));
+    (s.condicoes || []).concat(s.condInfo || []).forEach((c) => L.push(c));
     s.validades.filter((v) => v.classe === 'vencido').forEach((v) => L.push('Vencido: ' + v.it.desc));
-    L.push('Total a reclamar: ' + brl(s.perdaEvitada));
+    if (s.perdaEvitada > 0) L.push('Total a reclamar: ' + brl(s.perdaEvitada));
     if (rec.motorista && rec.motorista.nome) L.push('Motorista: ' + rec.motorista.nome);
     if (rec.conferente) L.push('Conferido por: ' + rec.conferente);
     return L.join('\n');

@@ -162,3 +162,7 @@ details.sim{background:#fff;border:1px solid var(--line);border-radius:16px}
 .nav .menu a.on{background:transparent;color:var(--ok)}.nav .menu a.on svg{color:var(--ok)}
 .fbar .trilho i{background:var(--bad)}
 @media(min-width:900px){.nav .menu a.on{background:#ecfdf3}}
+.chip.bt.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.chips .chip.bt{padding:9px 13px;font-size:.85rem}
+.card .chip{align-self:flex-start;white-space:nowrap}
+.btn.sec.pq{box-shadow:inset 0 0 0 1.5px #d0d5dd}

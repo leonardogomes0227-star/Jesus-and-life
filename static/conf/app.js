@@ -11,7 +11,7 @@
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   // ---------- armazenamento ----------
-  const vazio = () => ({ versao: 1, recebimentos: [], liga: {}, casam: {}, puxados: {}, problemas: [], testes: {}, fornecedores: {}, produtos: {}, plano: { inicio: '', feitos: {}, contactados: 0, aceitaram: 0, concorrente: '' }, config: { mensalidade: 99, curtaDias: 30, papelMinItem: '', loja: '', conferente: '' } });
+  const vazio = () => ({ versao: 1, recebimentos: [], liga: {}, casam: {}, puxados: {}, problemas: [], testes: {}, fornecedores: {}, produtos: {}, estoque: [], plano: { inicio: '', feitos: {}, contactados: 0, aceitaram: 0, concorrente: '' }, config: { mensalidade: 99, curtaDias: 30, papelMinItem: '', loja: '', conferente: '' } });
   let S = carregar();
   function carregar() {
     try { const t = localStorage.getItem(CHAVE); if (t) return (() => { const d = JSON.parse(t), r = Object.assign(vazio(), d); r.config = Object.assign(vazio().config, d.config || {}); r.plano = Object.assign(vazio().plano, d.plano || {}); return r; })(); } catch (e) { /* segue vazio */ }
@@ -45,6 +45,7 @@
   function listaValidade() {
     const base = N.hojeISO(), lista = [];
     S.recebimentos.forEach((r) => r.itens.forEach((i) => { if (i.contado != null && i.contado > 0 && i.validade) lista.push({ r, i, dias: N.diasAte(i.validade, base) }); }));
+    (S.estoque || []).forEach((e) => lista.push({ r: { id: 'e' + e.id, fornecedor: 'Prateleira' }, i: { id: e.id, desc: e.desc, validade: e.validade, contado: e.qtd, preco: e.preco || 0 }, dias: N.diasAte(e.validade, base), est: e.id }));
     return lista.sort((a, b) => a.dias - b.dias);
   }
   const paraPuxar = () => listaValidade().filter((x) => !S.puxados[x.r.id + ':' + x.i.id] && x.dias <= cfg().curtaDias);
@@ -67,7 +68,7 @@
     return '<nav class="nav"><a class="brand" href="#/"><span class="logo">' + ic('check') + '</span><span><b>Conferência</b><small>Recebimento e validade</small></span></a>' +
       '<a class="novo" href="#/nova">' + ic('truck') + '<span>Nova entrega</span></a><a class="novo2" href="#/livre">Conferir sem nota</a><div class="menu">' +
       it('#/', 'truck', 'Entregas', ent) + it('#/historico', 'list', 'Histórico', h === 'historico') + it('#/hoje', 'clock', 'Validade', h === 'hoje') + it('#/mes', 'chart', 'Relatório', h === 'mes') +
-      it('#/fornecedores', 'box', 'Fornecedores', h === 'fornecedores' || h === 'f', 'so-desk') + it('#/produtos', 'scan', 'Produtos', h === 'produtos' || h === 'p', 'so-desk') + it('#/caderno', 'pen', 'Caderno', h === 'caderno', 'so-desk') + it('#/plano-teste', 'check', 'Plano de teste', h === 'plano-teste', 'so-desk') + it('#/dados', 'gear', 'Mais', mais) + '</div>' +
+      it('#/cobrancas', 'list', 'Cobranças', h === 'cobrancas', 'so-desk') + it('#/fornecedores', 'box', 'Fornecedores', h === 'fornecedores' || h === 'f', 'so-desk') + it('#/produtos', 'scan', 'Produtos', h === 'produtos' || h === 'p', 'so-desk') + it('#/caderno', 'pen', 'Caderno', h === 'caderno', 'so-desk') + it('#/plano-teste', 'check', 'Plano de teste', h === 'plano-teste', 'so-desk') + it('#/dados', 'gear', 'Mais', mais) + '</div>' +
       '<p class="rodape-nav">Os dados ficam só neste aparelho. Faça a cópia de segurança em Mais.</p></nav>';
   }
   function pinta(html, rota) {
@@ -134,6 +135,9 @@
     s.pd = (rec.livre || (!rec.soPedido.length && !rec.itens.some((i) => i.ped || i.extra))) ? [] : divergenciasPedido(rec).filter((d) => d.tipo !== 'preco');
     s.pd.forEach((d) => { s.perdaEvitada = Math.round((s.perdaEvitada + d.valor) * 100) / 100; });
     if (s.pd.length) s.comDivergencia = true;
+    const c = rec.cond || {}; s.condicoes = []; s.condInfo = [];
+    if (c.emb) s.condicoes.push('Embalagem amassada ou aberta'); if (c.lacre) s.condicoes.push('Lacre rompido'); if (c.limpo) s.condicoes.push('Caminhão sujo ou sem refrigeração');
+    if (c.temp !== '' && c.temp != null) s.condInfo.push('Temperatura medida: ' + String(c.temp).replace('.', ',') + ' °C'); if (c.obs) s.condInfo.push('Obs.: ' + c.obs);
     return s;
   };
 
@@ -370,12 +374,13 @@
     s.avarias.forEach((f) => L.push(['Estragado ' + f.qtd + ' · ' + f.it.desc, f.valor ? brl(f.valor) : '', 'bad']));
     s.precos.forEach((f) => L.push(['Preço acima · ' + f.it.desc, brl(f.valor), 'bad']));
     s.pd.forEach((d) => L.push([N.textoPedidoDiv(d), d.valor ? brl(d.valor) : '', 'bad']));
+    s.condicoes.forEach((c) => L.push([c, '', 'warn'])); s.condInfo.forEach((c) => L.push([c, '', '']));
     s.sobras.forEach((f) => L.push(['Sobrou ' + qtdTxt(f.qtd) + ' · ' + f.it.desc, '', 'warn']));
     s.validades.forEach((v) => L.push([(v.classe === 'vencido' ? 'VENCIDO' : v.dias === 0 ? 'Vence hoje' : v.dias === 1 ? 'Vence amanhã' : 'Vence em ' + v.dias + ' dias') + ' · ' + v.it.desc, '', v.classe === 'vencido' ? 'bad' : 'warn']));
-    const tk = ticket({ forn: rec.fornecedor, sub: (rec.numero ? 'Nota ' + rec.numero : 'Sem número') + (rec.emissao ? ' · ' + dataBR(rec.emissao) : ''), chave: rec.chave || rec.numero || rec.id, linhas: L, rotuloTotal: rec.livre ? 'Estragados' : s.comDivergencia ? 'A cobrar do fornecedor' : 'Diferença', total: rec.livre ? s.avarias.reduce((t, x) => t + x.qtd, 0) + ' un' : brl(s.perdaEvitada), tipo: (s.comDivergencia || s.validades.length) ? 'ruim' : 'bom', veredito: s.comDivergencia ? (rec.livre ? 'Com alerta' : 'Com divergência') : s.validades.length ? 'Atenção: validade' : 'Conferido' });
+    const tk = ticket({ forn: rec.fornecedor, sub: (rec.numero ? 'Nota ' + rec.numero : 'Sem número') + (rec.emissao ? ' · ' + dataBR(rec.emissao) : ''), chave: rec.chave || rec.numero || rec.id, linhas: L, rotuloTotal: rec.livre ? 'Estragados' : s.comDivergencia ? 'A cobrar do fornecedor' : 'Diferença', total: rec.livre ? s.avarias.reduce((t, x) => t + x.qtd, 0) + ' un' : brl(s.perdaEvitada), tipo: (s.comDivergencia || s.validades.length || s.condicoes.length) ? 'ruim' : 'bom', veredito: s.comDivergencia ? (rec.livre ? 'Com alerta' : 'Com divergência') : s.validades.length ? 'Atenção: validade' : s.condicoes.length ? 'Atenção: condições' : 'Conferido' });
     let ac;
-    if (rec.estado === 'aberto') ac = '<h3 style="margin-top:0">Tudo contado</h3><p class="mudo">Confira o ticket ao lado. Se estiver certo, termine a entrega.</p><button class="btn ' + (s.comDivergencia ? 'ruim' : 'ok') + ' grande" data-acao="fechar-entrega">Terminar entrega</button><a class="btn sec" href="#/e/' + rec.id + '/conferir">Corrigir uma contagem</a>' + ((rec.livre || rec.semNota) ? '<label class="btn sec arq">Comparar com a nota (XML)<input type="file" accept=".xml,text/xml" data-acao="anexar" hidden></label>' : '');
-    else ac = '<h3 style="margin-top:0">Entrega terminada</h3>' + ((s.comDivergencia || s.validades.length) ? '<button class="btn ok grande" data-acao="zap-rapido">' + ic('check') + 'Enviar aviso pelo WhatsApp</button><a class="btn sec" href="#/e/' + rec.id + '/divergencia">Adicionar foto e assinatura do motorista</a>' : '<p class="mudo">Nada a cobrar nesta entrega.</p>') +
+    if (rec.estado === 'aberto') ac = '<h3 style="margin-top:0">Tudo contado</h3><p class="mudo">Confira o ticket ao lado. Se estiver certo, termine a entrega.</p>' + (() => { const cd = rec.cond || {}, ck = (k, t) => '<label class="chk"><input type="checkbox" data-acao="cond-chk" data-k="' + k + '"' + (cd[k] ? ' checked' : '') + '>' + t + '</label>'; return '<details class="extra"' + (cd.emb || cd.lacre || cd.limpo || cd.temp || cd.obs ? ' open' : '') + '><summary>Condições da entrega (opcional)</summary>' + ck('emb', 'Embalagem amassada ou aberta') + ck('lacre', 'Lacre rompido') + ck('limpo', 'Caminhão sujo ou sem refrigeração') + '<label for="temp">Temperatura do refrigerado (°C)</label><input id="temp" type="number" inputmode="decimal" step="any" value="' + esc(cd.temp == null ? '' : cd.temp) + '" data-acao="cond-temp"><label for="cobs">Observação</label><input id="cobs" value="' + esc(cd.obs || '') + '" data-acao="cond-obs" autocomplete="off"></details>'; })() + '<button class="btn ' + (s.comDivergencia ? 'ruim' : 'ok') + ' grande" data-acao="fechar-entrega">Terminar entrega</button><a class="btn sec" href="#/e/' + rec.id + '/conferir">Corrigir uma contagem</a>' + ((rec.livre || rec.semNota) ? '<label class="btn sec arq">Comparar com a nota (XML)<input type="file" accept=".xml,text/xml" data-acao="anexar" hidden></label>' : '');
+    else ac = '<h3 style="margin-top:0">Entrega terminada</h3>' + ((s.comDivergencia || s.validades.length || s.condicoes.length) ? '<button class="btn ok grande" data-acao="zap-rapido">' + ic('check') + 'Enviar aviso pelo WhatsApp</button><a class="btn sec" href="#/e/' + rec.id + '/divergencia">Adicionar foto e assinatura do motorista</a>' : '<p class="mudo">Nada a cobrar nesta entrega.</p>') +
       '<a class="btn ' + (s.comDivergencia ? 'sec' : 'hi grande') + '" href="#/">Voltar ao início</a><div class="links"><a href="#" data-acao="reabrir">Reabrir para corrigir</a><a href="#" data-acao="apagar-entrega">Apagar</a></div>';
     pinta(cab + '<div class="duas inv"><div class="tkw">' + tk + '</div><aside class="acoes card">' + ac + '</aside></div>');
   };
@@ -434,16 +439,6 @@
   };
 
   // ---------- validade de hoje ----------
-  rotas.hoje = function () {
-    marca('hoje');
-    const lista = listaValidade(), pend = paraPuxar();
-    const linha = (x) => { const k = x.r.id + ':' + x.i.id, feito = !!S.puxados[k]; return '<label class="item" style="margin:0;font-weight:400"><div style="flex:1"><div class="nome" ' + (feito ? 'style="text-decoration:line-through"' : '') + '>' + esc(x.i.desc) + '</div><div class="sub">' + esc(x.r.fornecedor) + ' · vence ' + dataBR(x.i.validade) + '</div></div>' + (x.dias < 0 ? chip('VENCIDO', 'bad') : chip(x.dias === 0 ? 'hoje' : x.dias === 1 ? 'amanhã' : x.dias + ' dias', x.dias <= 7 ? 'bad' : 'warn')) + '<input type="checkbox" data-acao="puxar" data-k="' + k + '" ' + (feito ? 'checked' : '') + ' style="width:32px;height:32px;flex:none"></label>'; };
-    pinta(topo('Vence logo') + '<p class="mudo">Validades anotadas no recebimento. Marque o que já puxou da prateleira. Novo vai atrás; o que vence primeiro fica na frente.</p>' +
-      (pend.length ? '<div class="aviso bad"><b>' + pend.length + ' para puxar</b> (vencidos ou até ' + cfg().curtaDias + ' dias)</div>' : '<div class="aviso ok">Nada pendente para puxar.</div>') +
-      (lista.length ? '<div class="card suave">' + lista.filter((x) => x.dias <= 90 || S.puxados[x.r.id + ':' + x.i.id]).map(linha).join('') + '</div>' : '<p class="mudo">Nenhuma validade anotada ainda. Digite a validade na conferência.</p>'));
-  };
-
-  // ---------- fim do mês ----------
   rotas.mes = function (mes) {
     marca('mes');
     mes = mes || N.hojeISO().slice(0, 7);
@@ -467,7 +462,7 @@
       '<label for="papel">Minutos por item no papel</label><input id="papel" type="number" inputmode="decimal" step="any" placeholder="ex.: 1,2" value="' + esc(cfg().papelMinItem) + '" data-acao="cfg-papel">' +
       (lento == null ? '' : '<p style="margin:10px 0 0">' + (lento > 20 ? chip(lento + '% mais lento: passou do limite de 20%', 'bad') : chip(lento <= 0 ? 'mais rápido que o papel' : lento + '% mais lento: dentro do limite', 'ok')) + '</p>') +
       (avulsos ? '<p class="mudo" style="margin:12px 0 0">Problemas anotados no caderno neste mês: <b>' + brl(avulsos) + '</b></p>' : '') + '</section></div>' +
-      '<div class="linha sem-imp" style="margin-top:6px;max-width:520px"><button class="btn sec" data-acao="csv-mes" data-mes="' + mes + '">Baixar planilha (CSV)</button><button class="btn sec" data-acao="imprimir">Imprimir</button></div>');
+      relExtra(recs, mes) + '<div class="linha sem-imp" style="margin-top:6px;max-width:520px"><button class="btn sec" data-acao="csv-mes" data-mes="' + mes + '">Baixar planilha (CSV)</button><button class="btn sec" data-acao="imprimir">Imprimir</button></div>');
   };
 
   // ---------- caderno de problemas ----------
@@ -480,7 +475,7 @@
 
   // ---------- dados / cópia de segurança ----------
   rotas.dados = function () {
-    pinta(topo('Mais') + '<div class="card suave"><a class="item" href="#/fornecedores"><div class="nome">Fornecedores</div><em class="seta">›</em></a><a class="item" href="#/produtos"><div class="nome">Produtos</div><em class="seta">›</em></a><a class="item" href="#/caderno"><div class="nome">Caderno de problemas</div><em class="seta">›</em></a><a class="item" href="#/plano-teste"><div class="nome">Plano de teste de 90 dias</div><em class="seta">›</em></a><a class="item" href="#/teste"><div class="nome">Guia de teste (todas as funções)</div><em class="seta">›</em></a><a class="item" href="/plano" target="_blank"><div class="nome">Plano de teste e fichas para imprimir</div><em class="seta">›</em></a><a class="item" href="/mercado"><div class="nome">Inteligência do mercado</div><em class="seta">›</em></a></div><h2>Minha loja</h2><div class="card suave"><label for="cl" style="margin-top:0">Nome da loja</label><input id="cl" value="' + esc(cfg().loja) + '" data-acao="cfg-loja" autocomplete="off"><label for="cc">Quem confere (aparece no aviso)</label><input id="cc" value="' + esc(cfg().conferente) + '" data-acao="cfg-conf" autocomplete="off"></div><h2>Dados e cópia de segurança</h2>' +
+    pinta(topo('Mais') + '<div class="card suave"><a class="item" href="#/cobrancas"><div class="nome">Cobranças</div><em class="seta">›</em></a><a class="item" href="#/fornecedores"><div class="nome">Fornecedores</div><em class="seta">›</em></a><a class="item" href="#/produtos"><div class="nome">Produtos</div><em class="seta">›</em></a><a class="item" href="#/caderno"><div class="nome">Caderno de problemas</div><em class="seta">›</em></a><a class="item" href="#/plano-teste"><div class="nome">Plano de teste de 90 dias</div><em class="seta">›</em></a><a class="item" href="#/teste"><div class="nome">Guia de teste (todas as funções)</div><em class="seta">›</em></a><a class="item" href="/plano" target="_blank"><div class="nome">Plano de teste e fichas para imprimir</div><em class="seta">›</em></a><a class="item" href="/mercado"><div class="nome">Inteligência do mercado</div><em class="seta">›</em></a></div><h2>Minha loja</h2><div class="card suave"><label for="cl" style="margin-top:0">Nome da loja</label><input id="cl" value="' + esc(cfg().loja) + '" data-acao="cfg-loja" autocomplete="off"><label for="cc">Quem confere (aparece no aviso)</label><input id="cc" value="' + esc(cfg().conferente) + '" data-acao="cfg-conf" autocomplete="off"></div><h2>Dados e cópia de segurança</h2>' +
       '<div class="aviso"><b>Tudo fica só neste aparelho.</b> Não há servidor nem banco de dados. Se limpar os dados do navegador ou trocar de celular, perde tudo. Baixe a cópia de segurança com frequência.</div>' +
       '<button class="btn" data-acao="exportar">Baixar cópia de segurança</button>' +
       '<label for="imp">Restaurar uma cópia</label><input id="imp" type="file" accept="application/json,.json" data-acao="importar">' +
@@ -667,6 +662,67 @@
       '<p class="mudo" style="margin-top:14px"><a href="/plano" target="_blank">Fichas e roteiro de conversa para imprimir</a></p></section></div>');
   };
 
+  // ---------- aviso editável, cobranças, validade e relatório extra ----------
+  const COB = { aberta: 'A cobrar', enviada: 'Já cobrei', resolvida: 'Recebi', recusada: 'Perdi' };
+  const cobranca = (r) => r.cobranca || (r.cobranca = { estado: 'aberta', recuperado: 0 });
+  const cobraveis = () => S.recebimentos.filter((r) => r.estado === 'fechado').map((r) => ({ r, s: resumoDe(r) })).filter((x) => x.s.perdaEvitada > 0);
+  rotas.cobrancas = function () {
+    const L = cobraveis(), som = (e) => L.filter((x) => cobranca(x.r).estado === e).reduce((t, x) => t + x.s.perdaEvitada, 0);
+    const rec = L.reduce((t, x) => t + (cobranca(x.r).estado === 'resolvida' ? Number(cobranca(x.r).recuperado) || 0 : 0), 0);
+    const f = UI.cf || 'abertas', lista = L.filter((x) => (f === 'todas') || (f === 'abertas' ? ['aberta', 'enviada'].includes(cobranca(x.r).estado) : !['aberta', 'enviada'].includes(cobranca(x.r).estado)));
+    const abas = [['abertas', 'Para resolver'], ['feitas', 'Resolvidas'], ['todas', 'Todas']].map(([k, t]) => '<button class="chip bt' + (f === k ? ' on' : '') + '" data-acao="cfiltro" data-f="' + k + '">' + t + '</button>').join(' ');
+    pinta(topo('Cobranças') + '<p class="mudo">Tudo que o fornecedor deve a você por falta, estrago ou preço errado. Acompanhe até receber.</p>' +
+      '<div class="kpis">' + kpi('A cobrar', brl(som('aberta')), 'ainda não avisou', som('aberta') ? 'alerta' : '') + kpi('Já cobrei', brl(som('enviada')), 'esperando resposta') + kpi('Recebi', brl(rec), 'crédito ou devolução') + kpi('Perdi', brl(som('recusada')), 'fornecedor recusou') + '</div>' +
+      '<div class="chips" style="margin:0 0 12px">' + abas + '</div>' +
+      (lista.length ? lista.map((x) => { const c = cobranca(x.r); return '<div class="card suave"><div class="nome" style="font-weight:800">' + esc(x.r.fornecedor) + '</div><div class="sub mudo">' + (x.r.numero ? 'Nota ' + esc(x.r.numero) + ' · ' : '') + dataBR(dataRec(x.r)) + ' · ' + brl(x.s.perdaEvitada) + '</div>' +
+        '<div class="linha" style="margin-top:10px"><select data-acao="cob-estado" data-id="' + x.r.id + '">' + Object.keys(COB).map((k) => '<option value="' + k + '"' + (c.estado === k ? ' selected' : '') + '>' + COB[k] + '</option>').join('') + '</select>' +
+        (c.estado === 'resolvida' ? '<input type="number" inputmode="decimal" step="any" placeholder="Quanto recebeu (R$)" value="' + (c.recuperado || '') + '" data-acao="cob-valor" data-id="' + x.r.id + '">' : '') + '</div>' +
+        '<div class="linha" style="margin-top:8px"><a class="btn sec pq" href="#/aviso/' + x.r.id + '">Mensagem</a><a class="btn sec pq" href="#/e/' + x.r.id + '/fechar">Ver ticket</a></div></div>'; }).join('') : '<div class="aviso ok">Nada aqui.</div>'));
+  };
+  rotas.aviso = function (id) {
+    const rec = achar(id); if (!rec) return irPara('#/');
+    if (!UI.msg || UI.msg.id !== id) UI.msg = { id, texto: N.textoComprovante(rec, resumoDe(rec)) };
+    const num = zapNumero(rec);
+    pinta(topo('Mensagem ao fornecedor', '#/e/' + id + '/fechar') + '<p class="mudo">Confira e mude o que quiser antes de enviar.' + (num ? ' Vai para o WhatsApp salvo do fornecedor.' : ' Este fornecedor ainda não tem WhatsApp salvo: você escolhe o contato ao enviar. Salve o número em Fornecedores.') + '</p>' +
+      '<textarea id="msg" style="min-height:300px;font-family:inherit;font-size:1rem" data-acao="msg-edit">' + esc(UI.msg.texto) + '</textarea>' +
+      '<button class="btn ok grande" style="margin-top:12px" data-acao="msg-zap">' + ic('check') + 'Enviar pelo WhatsApp</button>' +
+      '<div class="linha" style="margin-top:8px"><button class="btn sec pq" data-acao="msg-copiar">Copiar texto</button><button class="btn sec pq" data-acao="msg-email">Por e-mail</button><button class="btn sec pq" data-acao="msg-reset">Refazer texto</button></div>' +
+      '<p class="mudo" style="margin-top:12px">Depois de enviar, a cobrança fica marcada como "Já cobrei" em Cobranças.</p>');
+  };
+  const sugestao = (dias) => (dias <= 3 ? 40 : dias <= 7 ? 30 : dias <= 15 ? 20 : 0);
+  rotas.hoje = function () {
+    marca('hoje');
+    const f = UI.vf || 'urg', k = (x) => x.r.id + ':' + x.i.id, todos = listaValidade(), pend = todos.filter((x) => !S.puxados[k(x)]);
+    const venc = pend.filter((x) => x.dias < 0), sete = pend.filter((x) => x.dias >= 0 && x.dias <= 7), promo = todos.filter((x) => S.puxados[k(x)] === 'promo');
+    const valor = (a) => a.reduce((t, x) => t + (x.i.contado || 0) * (x.i.preco || 0), 0);
+    const filtros = { urg: ['Para agir', pend.filter((x) => x.dias <= cfg().curtaDias)], venc: ['Vencidos', venc], sete: ['7 dias', sete], tudo: ['Tudo', todos.filter((x) => x.dias <= 90 || S.puxados[k(x)])], feitos: ['Já tratados', todos.filter((x) => S.puxados[k(x)])] };
+    const lista = (filtros[f] || filtros.urg)[1];
+    const abas = Object.keys(filtros).map((id) => '<button class="chip bt' + (f === id ? ' on' : '') + '" data-acao="vfiltro" data-f="' + id + '">' + filtros[id][0] + ' (' + filtros[id][1].length + ')</button>').join(' ');
+    const bt = (x, s, t) => '<button class="chip bt' + (S.puxados[k(x)] === s || (s === 'puxado' && S.puxados[k(x)] === true) ? ' on' : '') + '" data-acao="vstatus" data-k="' + k(x) + '" data-s="' + s + '">' + t + '</button>';
+    const linha = (x) => {
+      const st = S.puxados[k(x)], d = sugestao(x.dias), preco = x.i.preco || 0;
+      return '<div class="card suave" style="margin:0 0 10px"><div style="display:flex;justify-content:space-between;gap:10px"><div><div class="nome" style="font-weight:800">' + esc(x.i.desc) + '</div><div class="sub mudo">' + esc(x.r.fornecedor) + ' · ' + qtdTxt(x.i.contado) + ' un · vence ' + dataBR(x.i.validade) + '</div></div>' +
+        (x.dias < 0 ? chip('VENCIDO há ' + (-x.dias) + 'd', 'bad') : x.dias === 0 ? chip('vence hoje', 'bad') : chip(x.dias + ' dias', x.dias <= 7 ? 'bad' : x.dias <= 30 ? 'warn' : '')) + '</div>' +
+        (!st && x.dias >= 0 && d ? '<p class="mudo" style="margin:8px 0 0">Sugestão: promoção de ' + d + '%' + (preco ? ' (de ' + brl(preco) + ' por ' + brl(preco * (1 - d / 100)) + ' de custo; veja se cobre a margem)' : '') + '.</p>' : '') +
+        (!st && x.dias < 0 ? '<p class="mudo" style="margin:8px 0 0">Tire da prateleira hoje' + (preco ? '. Perda de ' + brl((x.i.contado || 0) * preco) : '') + '.</p>' : '') +
+        '<div class="chips" style="margin-top:10px">' + bt(x, 'puxado', 'Tirei da prateleira') + bt(x, 'promo', 'Em promoção') + bt(x, 'vendido', 'Já vendi') + (x.est ? '<button class="chip bt" data-acao="est-del" data-id="' + x.est + '">Apagar</button>' : '') + '</div></div>';
+    };
+    const nomes = Object.values(S.produtos).map((p) => '<option value="' + esc(p.nome) + '">').join('');
+    pinta(topo('Validade') + '<div class="kpis">' + kpi('Vencidos', venc.length, valor(venc) ? brl(valor(venc)) + ' parados' : 'nenhum', venc.length ? 'alerta' : '') + kpi('Vencem em 7 dias', sete.length, valor(sete) ? brl(valor(sete)) : '') + kpi('Em promoção', promo.length, 'marcados') + '</div>' +
+      '<details class="sim"' + (!todos.length ? ' open' : '') + '><summary>Anotar produto da prateleira (ronda)</summary><p class="mudo" style="margin:8px 0 0">Passou na prateleira e viu uma data curta? Anote aqui, mesmo sem ter vindo numa entrega registrada.</p><datalist id="dl-prod">' + nomes + '</datalist><label for="ep-nome">Produto</label><input id="ep-nome" list="dl-prod" autocomplete="off"><div class="linha"><div><label for="ep-val">Validade</label><input id="ep-val" type="date"></div><div><label for="ep-qtd">Quantidade</label><input id="ep-qtd" type="number" inputmode="decimal" step="any"></div></div><label for="ep-preco">Custo por unidade (opcional)</label><input id="ep-preco" type="number" inputmode="decimal" step="any"><button class="btn hi" style="margin-top:12px" data-acao="est-add">Anotar</button></details>' +
+      '<div class="chips" style="margin:0 0 12px">' + abas + '</div>' +
+      (lista.length ? lista.map(linha).join('') : '<div class="aviso ok">' + (todos.length ? 'Nada nesta lista.' : 'Nenhuma validade anotada ainda. Digite a validade ao conferir uma entrega ou anote da prateleira acima.') + '</div>') +
+      '<div class="sem-imp" style="max-width:520px"><button class="btn sec" data-acao="imprimir">Imprimir esta lista</button></div>');
+  };
+  function relExtra(recs, mes) {
+    const probs = {};
+    recs.forEach((r) => { const s = resumoDe(r); [].concat(s.faltas, s.avarias, s.precos).forEach((x) => { probs[x.it.desc] = (probs[x.it.desc] || 0) + x.valor; }); s.pd.forEach((d) => { probs[d.desc] = (probs[d.desc] || 0) + d.valor; }); });
+    const rank = Object.keys(probs).filter((d) => probs[d] > 0).sort((a, b) => probs[b] - probs[a]).slice(0, 6), mx = Math.max(1, ...rank.map((d) => probs[d]));
+    const cb = recs.map((r) => ({ r, s: resumoDe(r) })).filter((x) => x.s.perdaEvitada > 0), cobr = cb.reduce((t, x) => t + x.s.perdaEvitada, 0), recb = cb.reduce((t, x) => t + (cobranca(x.r).estado === 'resolvida' ? Number(cobranca(x.r).recuperado) || 0 : 0), 0);
+    return '<div class="grid2"><section class="painel"><h3>Produtos que mais dão problema</h3>' + (rank.length ? rank.map((d) => '<div class="fbar"><div class="fl"><span>' + esc(d) + '</span><b>' + brl(probs[d]) + '</b></div><div class="trilho"><i style="width:' + (probs[d] / mx * 100) + '%"></i></div></div>').join('') : '<p class="mudo">Nada neste mês.</p>') + '</section>' +
+      '<section class="painel"><h3>Cobranças do mês</h3><div class="leg"><div>Para cobrar<b>' + brl(cobr) + '</b></div><div>Já recebido<b>' + brl(recb) + '</b></div><div>Falta resolver<b>' + brl(Math.max(0, cobr - recb)) + '</b></div></div><a class="btn sec" style="margin-top:12px" href="#/cobrancas">Acompanhar cobranças</a></section></div>';
+  }
+
   // ---------- ações (um só ouvinte) ----------
   const lerArquivoTexto = (f) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsText(f); });
   const recAtual = () => achar(UI.recId);
@@ -729,12 +785,24 @@
       if (a === 'sair-lista') { UI.modoLista = false; UI.desconhecido = null; return render(); }
       if (a === 'pular') { (UI.pulou = UI.pulou || []).push(UI.itemId); UI.itemId = null; return render(); }
       if (a === 'mais' || a === 'menos') { const q = $('#q'); q.value = Math.max(0, (Number(q.value) || 0) + (a === 'mais' ? 1 : -1)); return; }
-      if (a === 'zap-rapido') {
-        const rec = achar(location.hash.split('/')[2]), texto = N.textoComprovante(rec, resumoDe(rec)); marca('zap');
-        if (zapNumero(rec)) { window.open('https://wa.me/' + zapNumero(rec) + '?text=' + encodeURIComponent(texto), '_blank'); return; }
-        if (navigator.share) { try { await navigator.share({ text: texto }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-        window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank'); return;
+      if (a === 'zap-rapido') { UI.msg = null; marca('zap'); return irPara('#/aviso/' + location.hash.split('/')[2]); }
+      if (a === 'msg-reset') { UI.msg = null; return render(); }
+      if (a === 'msg-copiar') { try { await navigator.clipboard.writeText(UI.msg.texto); aviso('Texto copiado.'); } catch (e) { $('#msg').select(); aviso('Selecionei o texto: copie com Ctrl+C.'); } return; }
+      if (a === 'msg-email') { location.href = 'mailto:?subject=' + encodeURIComponent('Divergência no recebimento') + '&body=' + encodeURIComponent(UI.msg.texto); return; }
+      if (a === 'msg-zap') {
+        const rec = achar(UI.msg.id), t = UI.msg.texto, n = zapNumero(rec); marca('zap');
+        const c = cobranca(rec); if (c.estado === 'aberta') { c.estado = 'enviada'; salvar(); }
+        window.open('https://wa.me/' + (n || '') + '?text=' + encodeURIComponent(t), '_blank'); aviso('Marcado como "Já cobrei". Acompanhe em Cobranças.'); return;
       }
+      if (a === 'cfiltro') { UI.cf = el.dataset.f; return render(); }
+      if (a === 'vfiltro') { UI.vf = el.dataset.f; return render(); }
+      if (a === 'vstatus') { marca('puxar'); const kk = el.dataset.k, s = el.dataset.s; if (S.puxados[kk] === s || (s === 'puxado' && S.puxados[kk] === true)) delete S.puxados[kk]; else S.puxados[kk] = s; salvar(); return render(); }
+      if (a === 'est-add') {
+        const n = $('#ep-nome').value.trim(), v = $('#ep-val').value, q = Number($('#ep-qtd').value);
+        if (!n || !v || !(q > 0)) return aviso('Preencha produto, validade e quantidade.');
+        S.estoque.push({ id: Date.now(), desc: n.toUpperCase(), validade: v, qtd: q, preco: Number($('#ep-preco').value) || 0 }); salvar(); UI.vf = 'tudo'; aviso('Anotado.'); return render();
+      }
+      if (a === 'est-del') { S.estoque = S.estoque.filter((e) => e.id !== Number(el.dataset.id)); salvar(); return render(); }
       if (a === 'buscar') {
         const rec = achar(location.hash.split('/')[2]); UI.recId = rec.id;
         const cod = $('#cod').value.trim(); if (!cod) return aviso('Digite ou leia o código do produto.');
@@ -833,6 +901,9 @@
     if (a === 'plano-campo') { const c = el.dataset.campo; S.plano[c] = (c === 'contactados' || c === 'aceitaram') ? Math.max(0, Number(el.value) || 0) : el.value; salvar(); return rotas.plano90(); }
     if (a === 'cfg-loja') { S.config.loja = el.value.trim(); salvar(); aviso('Salvo.'); return; }
     if (a === 'cfg-conf') { S.config.conferente = el.value.trim(); salvar(); aviso('Salvo.'); return; }
+    if (a === 'cob-estado') { const r = achar(el.dataset.id), c = cobranca(r); c.estado = el.value; if (el.value === 'resolvida' && !c.recuperado) c.recuperado = resumoDe(r).perdaEvitada; salvar(); return render(); }
+    if (a === 'cob-valor') { cobranca(achar(el.dataset.id)).recuperado = Math.max(0, Number(el.value) || 0); salvar(); return render(); }
+    if (['cond-chk', 'cond-temp', 'cond-obs'].includes(a)) { const r = achar(location.hash.split('/')[2]); r.cond = r.cond || { emb: false, lacre: false, limpo: false, temp: '', obs: '' }; if (a === 'cond-chk') r.cond[el.dataset.k] = el.checked; else if (a === 'cond-temp') r.cond.temp = el.value; else r.cond.obs = el.value.trim(); salvar(); if (a === 'cond-chk') render(); return; }
     if (a === 'casar') {
       const rec = achar(location.hash.split('/')[2]), it = rec.itens.find((i) => i.id === Number(el.dataset.item));
       if (el.value === '') return;
@@ -852,6 +923,7 @@
   });
   document.addEventListener('input', (ev) => {
     const el = ev.target, a = el.dataset && el.dataset.acao;
+    if (a === 'msg-edit' && UI.msg) UI.msg.texto = el.value;
     if (a === 'hbusca') { UI.h.q = el.value; $('#hlista').innerHTML = listaHist(); }
     if (a === 'pbusca') { UI.pq = el.value; $('#plista').innerHTML = listaProd(); }
   });
@@ -873,6 +945,8 @@
     if (p[0] === 'nova') return rotas.nova();
     if (p[0] === 'teste') return rotas.teste();
     if (p[0] === 'e') { if (UI.recId !== p[1]) { UI.itemId = null; UI.desconhecido = null; UI.modoLista = false; UI.pulou = []; } UI.recId = p[1]; return rotas.entrega(p[1], p[2]); }
+    if (p[0] === 'aviso') return rotas.aviso(p[1]);
+    if (p[0] === 'cobrancas') return rotas.cobrancas();
     if (p[0] === 'livre') return rotas.livreInicio();
     if (p[0] === 'historico') return rotas.historico();
     if (p[0] === 'fornecedores') return rotas.fornecedores();
