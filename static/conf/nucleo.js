@@ -185,6 +185,13 @@
     };
   }
 
+  function textoPedidoDiv(d) {
+    const q = (v) => String(Math.round(v * 1000) / 1000).replace('.', ',');
+    if (d.tipo === 'cortado') return 'Não veio (estava no pedido): ' + q(d.pedido) + ' x ' + d.desc;
+    if (d.tipo === 'qtd-menos') return 'Veio menos que o pedido: ' + d.desc + ' (pedido ' + q(d.pedido) + ', nota ' + q(d.nota) + ')';
+    if (d.tipo === 'qtd-mais') return 'Veio mais que o pedido: ' + d.desc + ' (pedido ' + q(d.pedido) + ', nota ' + q(d.nota) + ')';
+    return 'Cobrado sem ter pedido: ' + q(d.nota) + ' x ' + d.desc;
+  }
   function textoComprovante(rec, s) {
     const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
     const L = ['*Divergência no recebimento*'];
@@ -194,6 +201,7 @@
     s.sobras.forEach((f) => L.push('Sobrou: ' + f.qtd + ' x ' + f.it.desc));
     s.avarias.forEach((f) => L.push('Com defeito: ' + f.qtd + ' x ' + f.it.desc + ' (' + brl(f.valor) + ')'));
     s.precos.forEach((f) => L.push('Preço acima do pedido: ' + f.it.desc + ' (pedido ' + brl(f.it.ped.preco) + ', nota ' + brl(f.it.preco) + ')'));
+    (s.pd || []).forEach((d) => L.push(textoPedidoDiv(d) + (d.valor ? ' (' + brl(d.valor) + ')' : '')));
     s.validades.filter((v) => v.classe === 'vencido').forEach((v) => L.push('Vencido: ' + v.it.desc));
     L.push('Total a reclamar: ' + brl(s.perdaEvitada));
     if (rec.motorista && rec.motorista.nome) L.push('Motorista: ' + rec.motorista.nome);
@@ -201,5 +209,5 @@
     return L.join('\n');
   }
 
-  return { r2, tag, lerNFe, lerEspelho, validarChave, dadosDaChave, limparChave, dvChave, normalizar, casar, compararPedido, riscoPedido, hojeISO, diasAte, classeValidade, resumo, relatorioMes, textoComprovante, chaveItem, numBR };
+  return { r2, tag, lerNFe, lerEspelho, validarChave, dadosDaChave, limparChave, dvChave, normalizar, casar, compararPedido, riscoPedido, hojeISO, diasAte, classeValidade, resumo, relatorioMes, textoComprovante, textoPedidoDiv, chaveItem, numBR };
 });
