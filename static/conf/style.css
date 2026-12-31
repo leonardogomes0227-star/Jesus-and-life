@@ -67,3 +67,16 @@ details.sim{background:#fff7d6;border:1px dashed var(--ink);border-radius:12px;p
  .toast{left:50%;right:auto;width:560px;transform:translateX(-50%);margin:0}
 }
 @media print{.nav,.topo,.sem-imp,.toast{display:none!important}body{background:#fff;padding:0}#app{box-shadow:none}}
+
+.btn.grande{min-height:68px;font-size:1.3rem;margin-top:6px}
+.como{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin:0 0 12px}.como ol{margin:6px 0 0;padding-left:22px}.como li{margin:4px 0}
+.passos{display:flex;gap:6px;margin:0 0 16px}.passos span{flex:1;font-size:.78rem;font-weight:700;color:var(--metal);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;border-top:4px solid #d9d6cd;padding-top:8px}
+.passos span i{font-style:normal;width:24px;height:24px;border-radius:50%;background:#d9d6cd;color:#fff;display:grid;place-items:center;font-size:.8rem}
+.passos span.on{color:var(--ink);border-color:var(--ink)}.passos span.on i{background:var(--ink)}.passos span.feito{color:var(--ok);border-color:var(--ok)}.passos span.feito i{background:var(--ok)}
+.step{display:flex;gap:8px;align-items:stretch}.step .btn{width:72px;min-height:72px;font-size:2rem;margin:0;padding:0;flex:none}.step input{flex:1;min-width:0}
+details.extra{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}details.extra summary{font-weight:700;cursor:pointer;color:var(--metal)}
+.links{display:flex;justify-content:space-around;gap:8px;margin:6px 0 10px}.links a{color:var(--metal);font-weight:700;padding:10px}
+.resultado{border-radius:18px;padding:22px 20px;margin:0 0 14px;text-align:center;color:#fff}.resultado span{display:block;font-weight:800;font-size:1.2rem}.resultado b{display:block;font-size:3rem;line-height:1.1;margin:4px 0;font-variant-numeric:tabular-nums}.resultado small{opacity:.9}
+.resultado.ruim{background:var(--bad)}.resultado.bom{background:var(--ok)}
+.pt{flex:none;width:10px;height:10px;border-radius:50%;margin-top:8px;background:var(--metal)}.pt.bad{background:var(--bad)}.pt.warn{background:#e0a100}
+.dif .pt+div{min-width:0}.seta{font-style:normal;font-size:1.6rem;color:var(--metal)}

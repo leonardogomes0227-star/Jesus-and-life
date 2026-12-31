@@ -63,7 +63,7 @@
   function navegacao() {
     const h = location.hash.replace(/^#\/?/, '').split('/')[0];
     const it = (href, ico, txt, ativo) => '<a href="' + href + '" class="' + (ativo ? 'on' : '') + '"><b>' + ic(ico) + '</b>' + txt + '</a>';
-    return '<nav class="nav">' + it('#/', 'home', 'Início', h === '' || h === 'e' || h === 'nova' || h === 'teste') + it('#/hoje', 'clock', 'Hoje', h === 'hoje') + it('#/mes', 'chart', 'Mês', h === 'mes') + it('#/caderno', 'pen', 'Caderno', h === 'caderno') + it('#/dados', 'gear', 'Dados', h === 'dados') + '</nav>';
+    return '<nav class="nav">' + it('#/', 'truck', 'Entregas', h === '' || h === 'e' || h === 'nova') + it('#/hoje', 'clock', 'Validade', h === 'hoje') + it('#/mes', 'chart', 'Relatório', h === 'mes') + it('#/dados', 'gear', 'Mais', h === 'dados' || h === 'caderno' || h === 'teste') + '</nav>';
   }
   function pinta(html, rota) {
     clearInterval(timer);
@@ -134,24 +134,21 @@
   const rotas = {};
 
   rotas.inicio = function () {
-    const mes = N.hojeISO().slice(0, 7), m = N.relatorioMes(S.recebimentos, mes, N.hojeISO(), cfg().curtaDias), nPuxar = paraPuxar().length;
     const abertas = S.recebimentos.filter((r) => r.estado === 'aberto');
-    const fechadas = S.recebimentos.filter((r) => r.estado === 'fechado').slice(0, 5);
-    const lista = (arr) => arr.map((r) => {
+    const fechadas = S.recebimentos.filter((r) => r.estado === 'fechado').slice(0, 3);
+    const linha = (r) => {
       const feitos = r.itens.filter((i) => i.contado != null).length;
-      return '<a class="item" href="#/e/' + r.id + '"><div><div class="nome">' + esc(r.fornecedor) + '</div><div class="sub">' + (r.numero ? 'Nota ' + esc(r.numero) + ' · ' : '') + feitos + ' de ' + r.itens.length + ' conferidos</div></div>' + (r.estado === 'fechado' ? (resumoDe(r).comDivergencia ? chip('divergência', 'bad') : chip('ok', 'ok')) : chip('em aberto', 'warn')) + '</a>';
-    }).join('');
-    const feitos = Object.keys(S.testes).length, total = PASSOS.length, pct = Math.round(feitos / total * 100);
-    pinta('<div class="marca"><span class="logo">' + ic('check') + '</span><div><b>Conferência</b><small>Recebimento e validade</small></div></div>' +
-      '<div class="hero"><div class="rot">Perda evitada em ' + esc(nomeMes(mes)) + '</div><div class="hero-num">' + brl(m.perdaEvitada) + '</div>' +
-      '<div class="hero-stats"><div><b>' + m.entregas + '</b>entregas<br>fechadas</div><div><b>' + m.comDivergencia + '</b>com<br>divergência</div><div><b>' + nPuxar + '</b>para puxar<br>da prateleira</div></div></div>' +
-      (S.recebimentos.length ? '' : '<div class="card dest-demo"><b>Primeira vez aqui?</b><p class="mudo" style="margin:4px 0 12px">Carregue a demonstração: 7 entregas, problemas anotados e validades. Todas as telas ficam com dados para você testar.</p><button class="btn hi" data-acao="demo" style="margin:0">' + ic('play') + 'Carregar demonstração completa</button></div>') +
-      '<a class="guia" href="#/teste"><div><b>Guia de teste: ' + feitos + ' de ' + total + ' funções</b><span>Passo a passo para testar tudo, com marca de feito</span><div class="barra"><i style="width:' + pct + '%"></i></div></div><em>›</em></a>' +
-      '<div class="card"><label for="chave" style="margin-top:0">Chegou uma nota? Leia o código de barras grande</label><div class="linha"><input id="chave" inputmode="numeric" placeholder="44 números da nota" autocomplete="off">' + botaoCamera('chave') + '</div><button class="btn" data-acao="abrir-chave" style="margin-top:12px">' + ic('scan') + 'Abrir a lista da nota</button><a href="#" class="mudo" data-acao="chave-exemplo">Usar a chave da nota de exemplo</a></div>' +
-      '<div class="grade2"><a class="tile dest" href="#/nova"><span class="ico">' + ic('truck') + '</span><b>Nova entrega</b><span>XML da nota e pedido</span></a><a class="tile" href="#/hoje"><span class="ico">' + ic('clock') + '</span><b>Vence logo</b><span>O que puxar da prateleira</span></a></div>' +
-      (abertas.length ? '<h2>Em aberto</h2><div class="card suave">' + lista(abertas) + '</div>' : '') +
-      (fechadas.length ? '<h2>Últimas conferidas</h2><div class="card suave">' + lista(fechadas) + '</div>' : '') +
-      '<p class="mudo">Tudo fica só neste aparelho. Faça a cópia de segurança em Dados.</p>');
+      const tag = r.estado === 'fechado' ? (resumoDe(r).comDivergencia ? chip('com problema', 'bad') : chip('tudo certo', 'ok')) : chip(feitos + ' de ' + r.itens.length, 'warn');
+      return '<a class="item" href="#/e/' + r.id + '"><div><div class="nome">' + esc(r.fornecedor) + '</div><div class="sub">' + (r.numero ? 'Nota ' + esc(r.numero) : 'Sem número') + '</div></div>' + tag + '</a>';
+    };
+    pinta('<div class="marca"><span class="logo">' + ic('check') + '</span><div><b>Conferência</b><small>Receber mercadoria sem erro</small></div></div>' +
+      '<a class="btn hi grande" href="#/nova">' + ic('truck') + 'Chegou uma entrega</a>' +
+      (S.recebimentos.length ? '' :
+        '<div class="como"><b>Como funciona</b><ol><li>Coloque a nota e o pedido.</li><li>Conte um produto de cada vez.</li><li>Veja o que faltou e mande para o fornecedor.</li></ol></div>' +
+        '<button class="btn sec" data-acao="exemplo">' + ic('play') + 'Ver com um exemplo</button>') +
+      (abertas.length ? '<h2>Continuar</h2><div class="card suave">' + abertas.map(linha).join('') + '</div>' : '') +
+      (fechadas.length ? '<h2>Últimas entregas</h2><div class="card suave">' + fechadas.map(linha).join('') + '</div>' : '') +
+      '<details class="sim"><summary>Abrir pelo código de barras da nota</summary><label for="chave">Os 44 números da nota</label><div class="linha"><input id="chave" inputmode="numeric" placeholder="44 números" autocomplete="off">' + botaoCamera('chave') + '</div><button class="btn" data-acao="abrir-chave" style="margin-top:12px">Abrir</button><a href="#" class="mudo" data-acao="chave-exemplo">Usar a chave do exemplo</a></details>');
   };
 
   // ---------- guia de teste ----------
@@ -164,15 +161,15 @@
     { k: 'nova', g: 'Preparar', t: 'Criar uma entrega colando XML e pedido', d: 'Em Nova entrega, escolha um XML e cole o pedido. Os arquivos de exemplo estão em Dados. Se a nota já existir, o app avisa e abre a existente.', h: () => '#/nova' },
     { k: 'comparar', g: 'Antes do caminhão sair', t: 'Ver diferenças entre pedido e nota', d: 'Preço diferente, item cortado, quantidade a menos e item que ninguém pediu, com o valor em risco.', h: lk('comparar') },
     { k: 'casar', g: 'Antes do caminhão sair', t: 'Casar um item de nome diferente', d: 'No fim da tela Antes, ligue o requeijão da nota ao presunto do pedido. O app lembra para as próximas notas.', h: lk('comparar') },
-    { k: 'chave', g: 'Antes do caminhão sair', t: 'Abrir a nota pela chave de acesso', d: 'No Início, use "Usar a chave da nota de exemplo" e depois "Abrir a lista da nota".', h: () => '#/' },
-    { k: 'contar', g: 'Conferência', t: 'Contar um item e digitar a validade', d: 'Na tela Conferir use o simulador de leitor (toque num código), digite a quantidade e a validade.', h: lk('conferir') },
-    { k: 'ligar', g: 'Conferência', t: 'Ligar um código de caixa ao produto', d: 'Toque no código "caixa de leite", escolha o leite e informe 12 unidades por caixa.', h: lk('conferir') },
-    { k: 'naochegou', g: 'Conferência', t: 'Marcar "não chegou nada"', d: 'Abra um item e use o botão "Não chegou nada deste item".', h: lk('conferir') },
-    { k: 'bloqueio', g: 'Conferência', t: 'Ver que não fecha com item pendente', d: 'Abra a aba Fechar com itens sem contar: o botão fica travado. Não existe "veio certo".', h: lk('fechar') },
+    { k: 'chave', g: 'Antes do caminhão sair', t: 'Abrir a nota pela chave de acesso', d: 'No Início, abra "Abrir pelo código de barras da nota", use a chave do exemplo e toque em Abrir.', h: () => '#/' },
+    { k: 'contar', g: 'Conferência', t: 'Contar um item e digitar a validade', d: 'Digite a quantidade do produto que aparece e, se tiver, abra "validade ou estragado".', h: lk('conferir') },
+    { k: 'ligar', g: 'Conferência', t: 'Ligar um código de caixa ao produto', d: 'Em "Outro produto", abra o simulador e toque em "caixa de leite". Escolha o leite e informe 12 por caixa.', h: lk('conferir') },
+    { k: 'naochegou', g: 'Conferência', t: 'Marcar "não chegou nada"', d: 'Na contagem, toque em "Não chegou".', h: lk('conferir') },
+    { k: 'bloqueio', g: 'Conferência', t: 'Ver que não fecha com item pendente', d: 'Com produtos sem contar, a tela de resultado não deixa terminar. Não existe "veio certo".', h: lk('fechar') },
     { k: 'fechar', g: 'Conferência', t: 'Fechar a entrega', d: 'Conte tudo e feche. O app soma faltas, sobras, defeitos, preço acima e validade curta.', h: lk('fechar') },
     { k: 'comprovante', g: 'Divergência', t: 'Gerar comprovante com foto e assinatura', d: 'Tire ou escolha uma foto, escreva o nome do motorista, assine com o dedo (ou mouse) e gere.', h: lkd },
     { k: 'zap', g: 'Divergência', t: 'Enviar o comprovante pelo WhatsApp', d: 'No celular abre a folha de compartilhar. No computador abre o WhatsApp Web com o texto.', h: lkd },
-    { k: 'reabrir', g: 'Divergência', t: 'Reabrir uma entrega fechada para corrigir', d: 'Na aba Fechar de uma entrega fechada, use "Reabrir para corrigir".', h: () => { const r = comDiv(); return r ? '#/e/' + r.id + '/fechar' : '#/dados'; } },
+    { k: 'reabrir', g: 'Divergência', t: 'Reabrir uma entrega fechada para corrigir', d: 'No resultado de uma entrega terminada, use "Reabrir para corrigir".', h: () => { const r = comDiv(); return r ? '#/e/' + r.id + '/fechar' : '#/dados'; } },
     { k: 'hoje', g: 'Rotina', t: 'Ver a lista "Vence logo"', d: 'Validades anotadas no recebimento, do mais urgente ao mais longe.', h: () => '#/hoje' },
     { k: 'puxar', g: 'Rotina', t: 'Marcar um produto como puxado', d: 'Marque a caixa à direita de um item da lista.', h: () => '#/hoje' },
     { k: 'caderno', g: 'Rotina', t: 'Anotar um problema no caderno', d: 'Fornecedor, o que houve, quanto foi e como resolveu.', h: () => '#/caderno' },
@@ -229,56 +226,50 @@
 
   rotas.nova = function () {
     pinta(topo('Nova entrega', '#/') +
-      '<p class="mudo">O XML chega por e-mail, do fornecedor ou do contador. O pedido é o espelho do e-mail, colado como texto.</p>' +
-      '<label for="forn">Fornecedor (se não tiver o XML)</label><input id="forn" placeholder="Nome do fornecedor">' +
-      '<label for="xmlf">1. XML da nota</label><input id="xmlf" type="file" accept=".xml,text/xml,application/xml"><textarea id="xml" placeholder="ou cole aqui o conteúdo do XML" style="margin-top:8px"></textarea>' +
-      '<label for="ped">2. Pedido (opcional)</label><textarea id="ped" placeholder="código;descrição;quantidade;preço&#10;1001;IOGURTE NATURAL 170G;48;2,10"></textarea>' +
-      '<p class="mudo">Uma linha por item. Serve também "descrição, quantidade, preço" separados por ponto e vírgula ou tab.</p>' +
-      '<div id="erro"></div><button class="btn hi" data-acao="criar">Criar entrega</button>');
+      '<button class="btn sec" data-acao="exemplo">' + ic('play') + 'Usar um exemplo pronto</button>' +
+      '<h3>1. A nota do fornecedor</h3><input id="xmlf" type="file" accept=".xml,text/xml,application/xml"><p class="mudo" style="margin-top:6px">É o arquivo XML que o fornecedor manda por e-mail.</p>' +
+      '<details class="sim"><summary>Não tenho o arquivo</summary><label for="xml">Colar o texto do XML</label><textarea id="xml"></textarea><label for="forn">Ou só o nome do fornecedor</label><input id="forn" placeholder="Nome do fornecedor"></details>' +
+      '<h3>2. O pedido (se tiver)</h3><textarea id="ped" placeholder="Cole aqui o pedido, uma linha por produto:&#10;código;produto;quantidade;preço"></textarea>' +
+      '<div id="erro"></div><button class="btn hi grande" data-acao="criar" style="margin-top:14px">Criar e comparar ›</button>');
   };
+
+  const PASSO_TXT = ['Pedido e nota', 'Contar', 'Resultado'];
+  const passoBar = (n) => '<div class="passos">' + PASSO_TXT.map((t, i) => '<span class="' + (i + 1 === n ? 'on' : i + 1 < n ? 'feito' : '') + '"><i>' + (i + 1 < n ? '✓' : i + 1) + '</i>' + t + '</span>').join('') + '</div>';
 
   rotas.entrega = function (id, aba) {
     const rec = achar(id);
     if (!rec) return pinta(topo('Entrega', '#/') + '<div class="aviso bad">Não achei essa entrega neste aparelho.</div>');
-    const feitos = rec.itens.filter((i) => i.contado != null).length;
-    const sub = (a, t) => '<a href="#/e/' + id + '/' + a + '" class="btn pq ' + (aba === a ? '' : 'sec') + '" style="flex:1">' + t + '</a>';
-    const cab = topo(rec.fornecedor, '#/') +
-      '<div class="mudo" style="margin:-8px 0 12px">' + (rec.numero ? 'Nota ' + esc(rec.numero) + ' · ' : '') + (rec.emissao ? dataBR(rec.emissao) + ' · ' : '') + rec.itens.length + ' itens ' + (rec.estado === 'fechado' ? chip('fechada', 'ok') : '') + '</div>' +
-      '<div style="display:flex;gap:8px;margin-bottom:16px">' + sub('comparar', 'Antes') + sub('conferir', 'Conferir') + sub('fechar', 'Fechar') + '</div>';
+    const n = aba === 'comparar' ? 1 : aba === 'conferir' ? 2 : 3;
+    const cab = topo(rec.fornecedor, '#/') + (rec.numero ? '<div class="mudo" style="margin:-8px 0 8px">Nota ' + esc(rec.numero) + (rec.emissao ? ' · ' + dataBR(rec.emissao) : '') + '</div>' : '') + passoBar(n);
     if (aba === 'comparar') return rotas.comparar(rec, cab);
-    if (aba === 'conferir') return rotas.conferir(rec, cab, feitos);
+    if (aba === 'conferir') return rotas.conferir(rec, cab);
     if (aba === 'fechar') return rotas.fechar(rec, cab);
     if (aba === 'divergencia') return rotas.divergencia(rec, cab);
-    location.hash = '#/e/' + id + (rec.estado === 'fechado' ? '/fechar' : '/comparar');
+    location.hash = '#/e/' + id + (rec.estado === 'fechado' ? '/fechar' : (rec.itens.some((i) => i.contado != null) ? '/conferir' : '/comparar'));
   };
 
   const TXT_DIV = {
-    preco: (d) => ['Preço diferente: ' + d.desc, 'Pedido ' + brl(d.de) + ', nota ' + brl(d.para) + ' → ' + (d.valor > 0 ? 'a mais ' + brl(d.valor) : 'a menos ' + brl(-d.valor))],
+    preco: (d) => ['Preço diferente: ' + d.desc, 'Pedido ' + brl(d.de) + ', nota ' + brl(d.para)],
     'qtd-menos': (d) => ['Veio menos na nota: ' + d.desc, 'Pedido ' + qtdTxt(d.pedido) + ', nota ' + qtdTxt(d.nota)],
-    'qtd-mais': (d) => ['Veio mais na nota: ' + d.desc, 'Pedido ' + qtdTxt(d.pedido) + ', nota ' + qtdTxt(d.nota) + ' → ' + brl(d.valor) + ' que ninguém pediu'],
-    cortado: (d) => ['Item cortado: ' + d.desc, 'Estava no pedido (' + qtdTxt(d.pedido) + ') e não está na nota'],
-    extra: (d) => ['Item que ninguém pediu: ' + d.desc, qtdTxt(d.nota) + ' na nota → ' + brl(d.valor)],
+    'qtd-mais': (d) => ['Veio mais na nota: ' + d.desc, 'Pedido ' + qtdTxt(d.pedido) + ', nota ' + qtdTxt(d.nota)],
+    cortado: (d) => ['Cortaram da nota: ' + d.desc, 'Estava no pedido e não veio na nota'],
+    extra: (d) => ['Ninguém pediu: ' + d.desc, qtdTxt(d.nota) + ' na nota'],
   };
 
   rotas.comparar = function (rec, cab) {
     const tem = rec.itens.some((i) => i.ped) || rec.soPedido.length || rec.itens.some((i) => i.extra);
     const divs = divergenciasPedido(rec);
     if (divs.length) marca('comparar');
-    const risco = N.riscoPedido(divs);
-    const extras = rec.itens.filter((i) => i.extra);
+    const risco = N.riscoPedido(divs), extras = rec.itens.filter((i) => i.extra);
     let corpo;
-    if (rec.semNota) corpo = '<div class="aviso">Esta entrega foi criada só com o pedido, sem o XML. Não há o que comparar. A conferência usa o pedido como referência.</div>';
-    else if (!tem) corpo = '<div class="aviso">Sem pedido nesta entrega, então não há comparação. A conferência vai usar a quantidade da nota.</div>';
-    else {
-      corpo = divs.length
-        ? '<div class="aviso bad"><b>' + divs.length + ' diferença(s) entre pedido e nota.</b> Reclame <b>antes</b> do caminhão ir embora. Risco de pagar a mais: <b>' + brl(risco) + '</b>.</div><div class="card suave">' + divs.map((d) => { const t = TXT_DIV[d.tipo](d); return '<div class="dif"><div><b>' + esc(t[0]) + '</b><div class="mudo">' + esc(t[1]) + (d.provavel ? ' · casamento provável, confira' : '') + '</div></div></div>'; }).join('') + '</div>'
-        : '<div class="aviso ok"><b>Pedido e nota batem</b> (preço, itens e quantidades).</div>';
-      if (extras.length && rec.soPedido.length) {
-        corpo += '<h3>Itens que podem ser o mesmo produto com nome diferente</h3><p class="mudo">Case uma vez e o sistema lembra nas próximas notas.</p><div class="card suave">' +
-          extras.map((i) => '<label style="margin-top:0">' + esc(i.desc) + ' (nota)</label><select data-acao="casar" data-item="' + i.id + '"><option value="">Não estava no pedido</option>' + rec.soPedido.map((p, k) => '<option value="' + k + '">' + esc(p.desc) + ' (pedido)</option>').join('') + '</select>').join('') + '</div>';
-      }
+    if (rec.semNota || !tem) corpo = '<div class="card"><b>Sem pedido para comparar.</b><p class="mudo" style="margin:6px 0 0">Tudo bem. Conte os produtos e veja o resultado no fim.</p></div>';
+    else if (divs.length) corpo = '<div class="aviso bad"><b>A nota não bate com o pedido.</b><br>Fale com o motorista <b>antes</b> dele ir embora. Pode custar ' + brl(risco) + '.</div><div class="card suave">' + divs.map((d) => { const t = TXT_DIV[d.tipo](d); return '<div class="dif"><div><b>' + esc(t[0]) + '</b><div class="mudo">' + esc(t[1]) + '</div></div></div>'; }).join('') + '</div>';
+    else corpo = '<div class="aviso ok"><b>Pedido e nota batem.</b></div>';
+    if (extras.length && rec.soPedido.length) {
+      corpo += '<details class="sim"><summary>Algum produto veio com outro nome?</summary><p class="mudo">Ligue uma vez e o app lembra nas próximas notas.</p>' +
+        extras.map((i) => '<label>' + esc(i.desc) + ' (na nota) é o mesmo que:</label><select data-acao="casar" data-item="' + i.id + '"><option value="">Nenhum, ninguém pediu</option>' + rec.soPedido.map((p, k) => '<option value="' + k + '">' + esc(p.desc) + ' (no pedido)</option>').join('') + '</select>').join('') + '</details>';
     }
-    pinta(cab + corpo + '<a class="btn hi" href="#/e/' + rec.id + '/conferir">O caminhão chegou: conferir</a>');
+    pinta(cab + corpo + '<a class="btn hi grande" href="#/e/' + rec.id + '/conferir">Começar a contar ›</a>');
   };
 
   function statusItem(i) {
@@ -290,31 +281,35 @@
     return chip(i.avaria + ' com defeito', 'bad');
   }
 
-  rotas.conferir = function (rec, cab, feitos) {
-    if (rec.estado === 'fechado') return pinta(cab + '<div class="aviso ok">Esta entrega já foi fechada.</div><a class="btn sec" href="#/e/' + rec.id + '/fechar">Ver resumo</a>');
-    const pct = Math.round((feitos / rec.itens.length) * 100);
-    const prog = '<div class="mudo"><b>' + feitos + ' de ' + rec.itens.length + '</b> conferidos <span id="tempo"></span></div><div class="barra"><i style="width:' + pct + '%"></i></div>';
-    const atual = UI.recId === rec.id && UI.itemId ? rec.itens.find((i) => i.id === UI.itemId) : null;
+  rotas.conferir = function (rec, cab) {
+    if (rec.estado === 'fechado') return pinta(cab + '<div class="aviso ok">Esta entrega já foi terminada.</div><a class="btn hi grande" href="#/e/' + rec.id + '/fechar">Ver resultado ›</a>');
+    const total = rec.itens.length, feitos = rec.itens.filter((i) => i.contado != null).length, pend = rec.itens.filter((i) => i.contado == null);
+    if (!UI.modoLista && !UI.desconhecido && UI.itemId == null) {
+      if (!pend.length) return irPara('#/e/' + rec.id + '/fechar');
+      let livre = pend.filter((i) => !(UI.pulou || []).includes(i.id)); if (!livre.length) { UI.pulou = []; livre = pend; }
+      UI.itemId = livre[0].id; UI.mult = 1;
+    }
+    const prog = '<div class="mudo"><b>' + feitos + ' de ' + total + '</b> contados <span id="tempo"></span></div><div class="barra"><i style="width:' + Math.round(feitos / total * 100) + '%"></i></div>';
+    const atual = UI.itemId != null ? rec.itens.find((i) => i.id === UI.itemId) : null;
     let corpo;
-    if (UI.desconhecido && UI.recId === rec.id) {
-      corpo = '<div class="card"><b>Código novo: ' + esc(UI.desconhecido) + '</b><p class="mudo">Qual é o produto? O sistema lembra nas próximas vezes.</p><label>Produto</label><select id="lig-item">' + rec.itens.map((i) => '<option value="' + i.id + '">' + esc(i.desc) + '</option>').join('') + '</select><label>Quantas unidades vêm nesta embalagem? (1 se for a unidade)</label><input id="lig-mult" type="number" inputmode="numeric" min="1" value="1"><button class="btn" style="margin-top:12px" data-acao="ligar">Ligar e contar</button><button class="btn sec" data-acao="cancelar-lig">Cancelar</button></div>';
+    if (UI.desconhecido) {
+      corpo = '<div class="card"><b>Código novo: ' + esc(UI.desconhecido) + '</b><p class="mudo">Que produto é esse? O app lembra da próxima vez.</p><label>Produto</label><select id="lig-item">' + rec.itens.map((i) => '<option value="' + i.id + '">' + esc(i.desc) + '</option>').join('') + '</select><label>Quantas unidades vêm nessa embalagem? (1 se for uma só)</label><input id="lig-mult" type="number" inputmode="numeric" min="1" value="1"><button class="btn hi" style="margin-top:12px" data-acao="ligar">Ligar e contar ›</button><button class="btn sec" data-acao="cancelar-lig">Cancelar</button></div>';
     } else if (atual) {
-      const m = UI.mult || 1;
-      corpo = '<div class="card"><div class="mudo">' + esc(atual.cod || '') + (atual.ean ? ' · ' + esc(atual.ean) : '') + '</div><div class="produto">' + esc(atual.desc) + '</div>' +
-        '<label for="q">' + (m > 1 ? 'Quantas caixas? (cada uma com ' + m + ' un)' : 'Quantas ' + (atual.un === 'KG' ? 'kg' : 'unidades') + ' chegaram?') + '</label><input id="q" class="gigante" type="number" inputmode="decimal" step="any" min="0" value="' + (atual.contado != null ? atual.contado / m : '') + '" autofocus>' +
-        '<label for="av">Quantas com defeito ou quebradas?</label><input id="av" type="number" inputmode="numeric" min="0" value="' + (atual.avaria || 0) + '">' +
-        '<label for="val">Validade (a mais curta da caixa)</label><input id="val" type="date" value="' + esc(atual.validade) + '">' +
-        '<button class="btn ok" style="margin-top:14px" data-acao="salvar-item" data-mult="' + m + '">Salvar e próximo</button>' +
-        '<button class="btn sec" data-acao="nao-chegou">Não chegou nada deste item</button><button class="btn sec" data-acao="voltar-lista">Voltar à lista</button></div>';
+      const m = UI.mult || 1, un = m > 1 ? 'caixas (cada uma com ' + m + ')' : atual.un === 'KG' ? 'kg' : 'unidades';
+      corpo = '<div class="card"><div class="produto">' + esc(atual.desc) + '</div>' +
+        '<label for="q" style="margin-top:6px">Quantas ' + un + ' chegaram?</label><div class="step"><button type="button" class="btn sec" data-acao="menos" aria-label="menos">−</button><input id="q" class="gigante" type="number" inputmode="decimal" step="any" min="0" value="' + (atual.contado != null ? atual.contado / m : '') + '" placeholder="0"><button type="button" class="btn sec" data-acao="mais" aria-label="mais">+</button></div>' +
+        '<details class="extra"' + (atual.validade || atual.avaria ? ' open' : '') + '><summary>Tem validade ou produto estragado?</summary><label for="val">Validade (a mais curta)</label><input id="val" type="date" value="' + esc(atual.validade) + '"><label for="av">Quantos estragados ou quebrados?</label><input id="av" type="number" inputmode="numeric" min="0" value="' + (atual.avaria || 0) + '"></details></div>' +
+        '<button class="btn ok grande" data-acao="salvar-item" data-mult="' + m + '">Próximo ›</button>' +
+        '<div class="links"><a href="#" data-acao="nao-chegou">Não chegou</a><a href="#" data-acao="pular">Pular</a><a href="#" data-acao="lista">Outro produto</a></div>';
     } else {
-      corpo = '<div class="card"><label for="cod" style="margin-top:0">Pegue o produto. Leia o código de barras ou digite</label><div class="linha"><input id="cod" inputmode="numeric" placeholder="código do produto" autocomplete="off" autofocus>' + botaoCamera('cod') + '</div><button class="btn" style="margin-top:12px" data-acao="buscar">Buscar</button></div>' +
-        (rec.demo ? '<details class="sim"><summary>Simular leitor de código de barras</summary><p class="mudo">No computador não há câmera. Toque num código para "ler" o produto.</p><div class="chips">' + rec.itens.filter((i) => i.contado == null && i.ean).map((i) => '<button type="button" class="chip bt" data-acao="sim" data-cod="' + esc(i.ean) + '">' + esc(i.ean.slice(-6)) + ' · ' + esc(i.desc.slice(0, 18)) + '</button>').join('') + '<button type="button" class="chip bt" data-acao="sim" data-cod="9990000000001">caixa de leite (novo código)</button></div></details>' : '') +
-        '<h3>Itens da nota</h3><div class="card suave">' + rec.itens.map((i) => '<a class="item" href="#" data-acao="abrir-item" data-item="' + i.id + '"><div><div class="nome">' + esc(i.desc) + '</div><div class="sub">' + (i.contado != null ? 'contado ' + qtdTxt(i.contado) + ' · nota ' + qtdTxt(i.qtd) : 'toque para contar') + '</div></div>' + statusItem(i) + '</a>').join('') + '</div>' +
-        '<a class="btn hi" href="#/e/' + rec.id + '/fechar">Terminei: ver resumo e fechar</a>';
+      corpo = '<h3 style="margin-top:0">Escolher outro produto</h3><div class="card"><label for="cod" style="margin-top:0">Leia o código de barras do produto ou digite</label><div class="linha"><input id="cod" inputmode="numeric" placeholder="código do produto" autocomplete="off">' + botaoCamera('cod') + '</div><button class="btn" style="margin-top:12px" data-acao="buscar">Buscar</button></div>' +
+        (rec.demo ? '<details class="sim"><summary>Simular leitor de código de barras</summary><p class="mudo">No computador não há câmera. Toque num código para "ler" o produto.</p><div class="chips">' + rec.itens.filter((i) => i.contado == null && i.ean).map((i) => '<button type="button" class="chip bt" data-acao="sim" data-cod="' + esc(i.ean) + '">' + esc(i.ean.slice(-6)) + ' · ' + esc(i.desc.slice(0, 18)) + '</button>').join('') + '<button type="button" class="chip bt" data-acao="sim" data-cod="9990000000001">caixa de leite (código novo)</button></div></details>' : '') +
+        '<div class="card suave">' + rec.itens.map((i) => '<a class="item" href="#" data-acao="abrir-item" data-item="' + i.id + '"><div><div class="nome">' + esc(i.desc) + '</div></div>' + statusItem(i) + '</a>').join('') + '</div>' +
+        '<button class="btn sec" data-acao="sair-lista">‹ Voltar a contar</button>';
     }
     pinta(cab + prog + corpo, { depois: () => {
       const ini = $('#tempo');
-      if (ini && rec.iniciadoEm) { const f = () => { const m = Math.floor((Date.now() - rec.iniciadoEm) / 60000); ini.textContent = '· ' + m + ' min'; }; f(); timer = setInterval(f, 15000); }
+      if (ini && rec.iniciadoEm) { const f = () => { ini.textContent = '· ' + Math.floor((Date.now() - rec.iniciadoEm) / 60000) + ' min'; }; f(); timer = setInterval(f, 15000); }
       const c = $('#q') || $('#cod'); if (c) setTimeout(() => c.focus(), 50);
     } });
   };
@@ -322,23 +317,28 @@
   rotas.fechar = function (rec, cab) {
     const s = resumoDe(rec);
     if (!s.podeFechar && rec.estado === 'aberto') marca('bloqueio');
-    const bloco = (tit, arr, fn, tipo) => arr.length ? '<h3>' + tit + '</h3><div class="card suave">' + arr.map((x) => '<div class="dif"><span>' + fn(x) + '</span></div>').join('') + '</div>' : '';
+    const L = [];
+    s.faltas.forEach((f) => L.push(['Faltou ' + qtdTxt(f.qtd) + ' · ' + f.it.desc, brl(f.valor), 'bad']));
+    s.avarias.forEach((f) => L.push(['Estragado ' + f.qtd + ' · ' + f.it.desc, brl(f.valor), 'bad']));
+    s.precos.forEach((f) => L.push(['Preço acima do pedido · ' + f.it.desc, brl(f.valor), 'bad']));
+    s.sobras.forEach((f) => L.push(['Sobrou ' + qtdTxt(f.qtd) + ' · ' + f.it.desc, '', 'warn']));
+    s.validades.forEach((v) => L.push([(v.classe === 'vencido' ? 'VENCIDO' : 'Vence em ' + v.dias + ' dia(s)') + ' · ' + v.it.desc, '', v.classe === 'vencido' ? 'bad' : 'warn']));
+    const linhas = L.length ? '<div class="card suave">' + L.map((x) => '<div class="dif"><span class="pt ' + x[2] + '"></span><div style="flex:1">' + esc(x[0]) + '</div><b>' + x[1] + '</b></div>').join('') + '</div>' : '';
     let corpo = '';
-    if (!s.podeFechar) corpo += '<div class="aviso bad"><b>Faltam ' + s.pendentes.length + ' item(ns) sem conferir.</b> Não dá para fechar assim: conte cada um ou marque "não chegou".</div><div class="card suave">' + s.pendentes.map((i) => '<a class="item" href="#" data-acao="abrir-item-fecha" data-item="' + i.id + '"><div class="nome">' + esc(i.desc) + '</div>' + chip('contar', 'pend') + '</a>').join('') + '</div>';
-    else if (!s.comDivergencia && !s.validades.length) corpo += '<div class="aviso ok"><b>Tudo bateu.</b> Quantidades e preços conferem.</div>';
-    corpo += bloco('Faltou', s.faltas, (f) => '<b>' + qtdTxt(f.qtd) + ' x</b> ' + esc(f.it.desc) + ' <b>' + brl(f.valor) + '</b>');
-    corpo += bloco('Sobrou', s.sobras, (f) => '<b>' + qtdTxt(f.qtd) + ' x</b> ' + esc(f.it.desc));
-    corpo += bloco('Com defeito', s.avarias, (f) => '<b>' + f.qtd + ' x</b> ' + esc(f.it.desc) + ' <b>' + brl(f.valor) + '</b>');
-    corpo += bloco('Preço acima do pedido', s.precos, (f) => esc(f.it.desc) + ': pedido ' + brl(f.it.ped.preco) + ', nota ' + brl(f.it.preco) + ' <b>' + brl(f.valor) + '</b>');
-    corpo += bloco('Validade', s.validades, (v) => esc(v.it.desc) + ' ' + (v.classe === 'vencido' ? chip('VENCIDO', 'bad') : chip(v.dias === 0 ? 'vence hoje' : v.dias === 1 ? 'vence amanhã' : 'vence em ' + v.dias + ' dias', 'warn')));
-    if (s.perdaEvitada > 0) corpo += '<div class="card"><div class="mudo">Para reclamar com o fornecedor</div><div class="grande-num">' + brl(s.perdaEvitada) + '</div></div>';
-    if (rec.estado === 'aberto') corpo += '<button class="btn ' + (s.comDivergencia ? 'ruim' : 'ok') + '" data-acao="fechar-entrega" ' + (s.podeFechar ? '' : 'disabled') + '>Fechar entrega</button>';
-    else {
-      corpo += '<div class="aviso ok">Entrega fechada.' + (rec.fechadoEm && rec.iniciadoEm ? ' Levou ' + Math.max(1, Math.round((rec.fechadoEm - rec.iniciadoEm) / 60000)) + ' min.' : '') + '</div>';
-      if (s.comDivergencia) corpo += '<a class="btn ruim" href="#/e/' + rec.id + '/divergencia">Comprovante de divergência</a>';
-      corpo += '<button class="btn sec" data-acao="reabrir">Reabrir para corrigir</button>';
+    if (!s.podeFechar) {
+      corpo = '<div class="aviso"><b>Faltam ' + s.pendentes.length + ' produto(s) para contar.</b> Só dá para terminar depois de contar todos.</div><a class="btn hi grande" href="#/e/' + rec.id + '/conferir">Continuar contando ›</a>';
+    } else {
+      corpo = s.comDivergencia
+        ? '<div class="resultado ruim"><span>Encontramos problemas</span><b>' + brl(s.perdaEvitada) + '</b><small>para cobrar do fornecedor</small></div>'
+        : '<div class="resultado bom"><span>Tudo certo</span><b>✓</b><small>quantidades e preços batem</small></div>';
+      corpo += linhas;
+      if (rec.estado === 'aberto') corpo += '<button class="btn ' + (s.comDivergencia ? 'ruim' : 'ok') + ' grande" data-acao="fechar-entrega">Terminar entrega</button>';
+      else {
+        if (s.comDivergencia) corpo += '<button class="btn ok grande" data-acao="zap-rapido">' + ic('check') + 'Enviar aviso pelo WhatsApp</button><a class="btn sec" href="#/e/' + rec.id + '/divergencia">Adicionar foto e assinatura do motorista</a>';
+        corpo += '<a class="btn ' + (s.comDivergencia ? 'sec' : 'hi grande') + '" href="#/">Voltar ao início</a>';
+      }
+      if (rec.estado === 'fechado') corpo += '<div class="links"><a href="#" data-acao="reabrir">Reabrir para corrigir</a><a href="#" data-acao="apagar-entrega">Apagar</a></div>';
     }
-    corpo += '<a href="#" class="mudo" data-acao="apagar-entrega">Apagar esta entrega</a>';
     pinta(cab + corpo);
   };
 
@@ -415,11 +415,11 @@
     const avulsos = S.problemas.filter((p) => (p.data || '').slice(0, 7) === mes).reduce((s, p) => s + (Number(p.valor) || 0), 0);
     pinta(topo('Fim do mês') + '<label for="mes" style="margin-top:0">Mês</label><input id="mes" type="month" value="' + mes + '" data-acao="mudar-mes">' +
       '<div class="card" style="margin-top:14px"><div class="mudo">Perda evitada na conferência (faltas, defeitos, preço acima do pedido)</div><div class="grande-num">' + brl(m.perdaEvitada) + '</div><p class="mudo" style="margin:8px 0 0">' + m.entregas + ' entrega(s) fechada(s), ' + m.comDivergencia + ' com divergência</p></div>' +
-      '<div class="card suave"><b>Conta de meta, não previsão</b><p class="mudo" style="margin:6px 0 10px">Mensalidade proposta no plano de teste (a validar):</p><input id="mens" type="number" inputmode="decimal" value="' + mens + '" data-acao="cfg-mens">' +
+      '<details class="sim"><summary>Conta do teste: mensalidade e tempo</summary><div class="card suave"><b>Conta de meta, não previsão</b><p class="mudo" style="margin:6px 0 10px">Mensalidade proposta no plano de teste (a validar):</p><input id="mens" type="number" inputmode="decimal" value="' + mens + '" data-acao="cfg-mens">' +
       (mens ? '<p style="margin:10px 0 0">A perda evitada deste mês é <b>' + (Math.round(mult * 10) / 10).toString().replace('.', ',') + ' vez(es)</b> a mensalidade. ' + (mult >= 3 ? chip('acima do mínimo de 3x', 'ok') : chip('abaixo de 3x: ponto de parar ou mudar', 'bad')) + '</p>' : '') + '</div>' +
       '<div class="card suave"><b>Celular x papel</b><p class="mudo" style="margin:6px 0 10px">Se o celular ficar mais de 20% mais lento que o papel, a ideia não serve. Informe quantos minutos por item o papel leva:</p><input id="papel" type="number" inputmode="decimal" step="any" placeholder="min por item no papel" value="' + esc(cfg().papelMinItem) + '" data-acao="cfg-papel">' +
       '<p style="margin:10px 0 0">Celular: <b>' + (m.minPorItem == null ? 'sem dados' : String(m.minPorItem).replace('.', ',') + ' min por item') + '</b>' + (lento == null ? '' : ' ' + (lento > 20 ? chip(lento + '% mais lento: ponto de parar', 'bad') : chip(lento <= 0 ? 'mais rápido que o papel' : lento + '% mais lento: dentro do limite', 'ok'))) + '</p></div>' +
-      '<h2>Fornecedores que mais erram</h2>' + (m.fornecedores.length ? '<div class="card suave"><table><tr><th>Fornecedor</th><th class="n">Entr.</th><th class="n">Erros</th><th class="n">R$</th></tr>' + m.fornecedores.map((f) => '<tr><td>' + esc(f.nome) + '</td><td class="n">' + f.entregas + '</td><td class="n">' + f.comDiv + '</td><td class="n">' + brl(f.valor) + '</td></tr>').join('') + '</table></div>' : '<p class="mudo">Nenhuma entrega fechada neste mês.</p>') +
+      '</details><h2>Fornecedores que mais erram</h2>' + (m.fornecedores.length ? '<div class="card suave"><table><tr><th>Fornecedor</th><th class="n">Entr.</th><th class="n">Erros</th><th class="n">R$</th></tr>' + m.fornecedores.map((f) => '<tr><td>' + esc(f.nome) + '</td><td class="n">' + f.entregas + '</td><td class="n">' + f.comDiv + '</td><td class="n">' + brl(f.valor) + '</td></tr>').join('') + '</table></div>' : '<p class="mudo">Nenhuma entrega fechada neste mês.</p>') +
       (avulsos ? '<div class="card suave"><span class="mudo">Problemas anotados no caderno neste mês:</span> <b>' + brl(avulsos) + '</b></div>' : '') +
       '<div class="linha sem-imp" style="margin-top:14px"><button class="btn sec" data-acao="csv-mes" data-mes="' + mes + '">Baixar planilha (CSV)</button><button class="btn sec" data-acao="imprimir">Imprimir</button></div>');
   };
@@ -434,11 +434,11 @@
 
   // ---------- dados / cópia de segurança ----------
   rotas.dados = function () {
-    pinta(topo('Dados e cópia de segurança') +
+    pinta(topo('Mais') + '<div class="card suave"><a class="item" href="#/caderno"><div class="nome">Caderno de problemas</div><em class="seta">›</em></a><a class="item" href="#/teste"><div class="nome">Guia de teste (todas as funções)</div><em class="seta">›</em></a><a class="item" href="/plano" target="_blank"><div class="nome">Plano de teste e fichas para imprimir</div><em class="seta">›</em></a><a class="item" href="/mercado"><div class="nome">Inteligência do mercado</div><em class="seta">›</em></a></div><h2>Dados e cópia de segurança</h2>' +
       '<div class="aviso"><b>Tudo fica só neste aparelho.</b> Não há servidor nem banco de dados. Se limpar os dados do navegador ou trocar de celular, perde tudo. Baixe a cópia de segurança com frequência.</div>' +
       '<button class="btn" data-acao="exportar">Baixar cópia de segurança</button>' +
       '<label for="imp">Restaurar uma cópia</label><input id="imp" type="file" accept="application/json,.json" data-acao="importar">' +
-      '<h2>Testar sem dados reais</h2><p class="mudo">Tudo aqui é inventado e marcado como demonstração.</p><button class="btn hi" data-acao="demo">' + ic('play') + 'Carregar demonstração completa</button><button class="btn sec" data-acao="tirar-demo">Remover só a demonstração</button><button class="btn sec" data-acao="exemplo">Criar só uma entrega de exemplo</button><p class="mudo"><a href="/static/conf/exemplo-nfe.xml" download>exemplo-nfe.xml</a> · <a href="/static/conf/exemplo-pedido.txt" download>exemplo-pedido.txt</a> (para testar Nova entrega) · <a href="#/teste">Guia de teste</a></p>' +
+      '<h2>Testar sem dados reais</h2><p class="mudo">Tudo aqui é inventado. Enche o relatório e a lista de validade para você ver.</p><button class="btn hi" data-acao="demo">' + ic('play') + 'Carregar demonstração completa</button><button class="btn sec" data-acao="tirar-demo">Remover só a demonstração</button><button class="btn sec" data-acao="exemplo">Criar só uma entrega de exemplo</button><p class="mudo"><a href="/static/conf/exemplo-nfe.xml" download>exemplo-nfe.xml</a> · <a href="/static/conf/exemplo-pedido.txt" download>exemplo-pedido.txt</a> (para testar Nova entrega) · <a href="#/teste">Guia de teste</a></p>' +
       '<h2>Apagar tudo</h2><button class="btn ruim" data-acao="apagar">Apagar todos os dados deste aparelho</button>' +
       '<p class="mudo">' + S.recebimentos.length + ' entrega(s), ' + S.problemas.length + ' problema(s) anotado(s). <a href="/plano" target="_blank">Plano de teste e fichas</a> · <a href="/mercado">Inteligência do mercado</a></p>');
   };
@@ -446,7 +446,7 @@
   // ---------- ações (um só ouvinte) ----------
   const lerArquivoTexto = (f) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsText(f); });
   const recAtual = () => achar(UI.recId);
-  function abrirItem(rec, id, mult) { UI.recId = rec.id; UI.itemId = id; UI.mult = mult || 1; UI.desconhecido = null; render(); }
+  function abrirItem(rec, id, mult) { UI.recId = rec.id; UI.itemId = id; UI.mult = mult || 1; UI.desconhecido = null; UI.modoLista = false; render(); }
   function irPara(h) { if (location.hash === h) render(); else location.hash = h; }
 
   document.addEventListener('click', async (ev) => {
@@ -471,8 +471,16 @@
         if (r.existente) { aviso('Esta nota já estava cadastrada. Abri a existente.'); return irPara('#/e/' + r.existente.id + '/comparar'); }
         return irPara('#/e/' + r.rec.id + '/comparar');
       }
-      if (a === 'abrir-item' || a === 'abrir-item-fecha') { const rec = recAtual() || achar(location.hash.split('/')[2]); UI.recId = rec.id; UI.itemId = Number(el.dataset.item); UI.mult = 1; UI.desconhecido = null; return irPara('#/e/' + rec.id + '/conferir'); }
-      if (a === 'voltar-lista') { UI.itemId = null; return render(); }
+      if (a === 'abrir-item' || a === 'abrir-item-fecha') { const rec = recAtual() || achar(location.hash.split('/')[2]); UI.recId = rec.id; UI.itemId = Number(el.dataset.item); UI.mult = 1; UI.desconhecido = null; UI.modoLista = false; return irPara('#/e/' + rec.id + '/conferir'); }
+      if (a === 'lista') { UI.itemId = null; UI.modoLista = true; return render(); }
+      if (a === 'sair-lista') { UI.modoLista = false; UI.desconhecido = null; return render(); }
+      if (a === 'pular') { (UI.pulou = UI.pulou || []).push(UI.itemId); UI.itemId = null; return render(); }
+      if (a === 'mais' || a === 'menos') { const q = $('#q'); q.value = Math.max(0, (Number(q.value) || 0) + (a === 'mais' ? 1 : -1)); return; }
+      if (a === 'zap-rapido') {
+        const rec = achar(location.hash.split('/')[2]), texto = N.textoComprovante(rec, resumoDe(rec)); marca('zap');
+        if (navigator.share) { try { await navigator.share({ text: texto }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+        window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank'); return;
+      }
       if (a === 'buscar') {
         const rec = achar(location.hash.split('/')[2]); UI.recId = rec.id;
         const cod = $('#cod').value.trim(); if (!cod) return aviso('Digite ou leia o código do produto.');
@@ -495,7 +503,7 @@
         }
         if (!rec.iniciadoEm) rec.iniciadoEm = Date.now();
         if (a === 'salvar-item') marca('contar');
-        salvar(); UI.itemId = null; UI.mult = 1;
+        salvar(); UI.itemId = null; UI.mult = 1; UI.modoLista = false;
         const d = it.contado - it.qtd; aviso(d === 0 ? '✓ Bateu: ' + it.desc : d < 0 ? 'Faltou ' + qtdTxt(-d) + ': ' + it.desc : 'Sobrou ' + qtdTxt(d) + ': ' + it.desc);
         return render();
       }
@@ -549,7 +557,7 @@
       }
       if (a === 'exemplo') {
         const [x, p] = await Promise.all([fetch('/static/conf/exemplo-nfe.xml').then((r) => r.text()), fetch('/static/conf/exemplo-pedido.txt').then((r) => r.text())]);
-        const r = criarEntrega(x, p, ''); const rec = r.rec || r.existente; return irPara('#/e/' + rec.id + '/comparar');
+        const r = criarEntrega(x, p, ''); const rec = r.rec || r.existente; rec.demo = true; salvar(); marca('nova'); return irPara('#/e/' + rec.id + '/comparar');
       }
       if (a === 'apagar') { if (confirm('Apagar TODAS as entregas e anotações deste aparelho? Não dá para desfazer.') && confirm('Tem certeza? Baixe a cópia de segurança antes se quiser guardar.')) { S = vazio(); salvar(); UI = {}; aviso('Dados apagados.'); render(); } return; }
     } catch (e) { aviso('Erro: ' + e.message); }
@@ -584,7 +592,7 @@
     if (!p.length) { UI.itemId = null; return rotas.inicio(); }
     if (p[0] === 'nova') return rotas.nova();
     if (p[0] === 'teste') return rotas.teste();
-    if (p[0] === 'e') { if (UI.recId !== p[1]) { UI.itemId = null; UI.desconhecido = null; } UI.recId = p[1]; return rotas.entrega(p[1], p[2]); }
+    if (p[0] === 'e') { if (UI.recId !== p[1]) { UI.itemId = null; UI.desconhecido = null; UI.modoLista = false; UI.pulou = []; } UI.recId = p[1]; return rotas.entrega(p[1], p[2]); }
     if (p[0] === 'hoje') return rotas.hoje();
     if (p[0] === 'mes') return rotas.mes();
     if (p[0] === 'caderno') return rotas.caderno();
