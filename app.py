@@ -13,7 +13,7 @@ import time
 from datetime import timedelta
 from pathlib import Path
 
-from flask import Flask, abort, redirect, render_template, request, session, url_for
+from flask import Flask, abort, redirect, render_template, request, send_from_directory, session, url_for
 
 from inteligencia.analise import analisar, comparar, METAS_MARGEM
 from inteligencia.exemplo import vendas_de_exemplo
@@ -110,12 +110,35 @@ def _resumo_comparacao(c):
 
 @app.get("/")
 def inicio():
+    return render_template("conferencia.html")
+
+
+@app.get("/sw.js")
+def service_worker():
+    resp = send_from_directory(STATIC / "conf", "sw.js", mimetype="text/javascript")
+    resp.headers["Service-Worker-Allowed"] = "/"
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@app.get("/manifest.webmanifest")
+def manifesto():
+    return send_from_directory(STATIC / "conf", "manifest.webmanifest", mimetype="application/manifest+json")
+
+
+@app.get("/plano")
+def plano():
+    return render_template("plano.html")
+
+
+@app.get("/mercado")
+def mercado():
     r = analisar(vendas_de_exemplo(12))
     ant = analisar(vendas_de_exemplo(11))
     prod = r["produtos"]
     cupom = list(prod.head(3).itertuples()) + list(prod[prod["lucro"] < 0].head(1).itertuples()) \
         + list(prod[(prod["lucro"] > 0)].sort_values("margem_pct").head(1).itertuples())
-    return render_template("index.html", p=painel(r), cupom=cupom, xlsx=_xlsx(r, "Exemplo"),
+    return render_template("mercado.html", p=painel(r), cupom=cupom, xlsx=_xlsx(r, "Exemplo"),
                            comp=comparar(r, ant), metas=METAS_MARGEM, n_linhas=len(vendas_de_exemplo(12)))
 
 
