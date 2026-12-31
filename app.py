@@ -126,6 +126,11 @@ def manifesto():
     return send_from_directory(STATIC / "conf", "manifest.webmanifest", mimetype="application/manifest+json")
 
 
+@app.get("/estilos")
+def estilos():
+    return render_template("estilos.html")
+
+
 @app.get("/plano")
 def plano():
     return render_template("plano.html")

@@ -1,0 +1,116 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Escolha um estilo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#16181c;color:#fff;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header.pg{padding:30px 28px 6px;max-width:1200px;margin:auto}header.pg h1{font-size:2rem;margin:0 0 6px;letter-spacing:-.03em}header.pg p{color:#b9bdc4;margin:0;max-width:640px}
+section.est{max-width:1200px;margin:30px auto;padding:0 28px 30px;border-top:1px solid #2c3036}
+.cab{display:flex;align-items:baseline;gap:14px;margin:26px 0 4px}.cab .letra{font-size:3rem;font-weight:800;color:#ffc61a;line-height:1}.cab h2{margin:0;font-size:1.6rem}.desc{color:#b9bdc4;max-width:680px;margin:0 0 20px}
+.fones{display:flex;gap:22px;overflow-x:auto;padding-bottom:14px}
+.fone{flex:none;width:300px;height:620px;border-radius:34px;border:8px solid #000;overflow:hidden;position:relative;box-shadow:0 20px 50px #0008}
+.barra-st{display:flex;justify-content:space-between;font-size:.72rem;padding:8px 18px 0;font-weight:700}
+.tela{padding:10px 16px 0;height:calc(100% - 22px);overflow:hidden;position:relative}
+.fone *{box-sizing:border-box}
+.topo-app{display:flex;align-items:center;gap:10px;margin:6px 0 14px}.topo-app .marca{font-size:1.1rem;flex:1}.volta{font-size:1.6rem;line-height:1}.mes{font-size:.75rem;opacity:.7}
+.btn{display:block;text-align:center;font-weight:800;padding:15px 10px;margin:0 0 9px;font-size:1rem}
+.num-card{padding:14px;margin:14px 0 10px}.num-card small{display:block;font-size:.72rem}.num-card b{display:block;font-size:2.1rem;line-height:1.1}.num-card span{font-size:.75rem}
+h4{margin:12px 0 6px;font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}
+.linha{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;font-size:.9rem}.linha small{display:block;font-size:.72rem;opacity:.7}.tag{font-style:normal;font-weight:800;font-size:.72rem;padding:3px 8px;white-space:nowrap}
+.tabs{position:absolute;left:0;right:0;bottom:0;display:flex;font-size:.7rem;font-weight:700;text-align:center}.tabs span{flex:1;padding:14px 0}
+.prog{font-size:.78rem;margin-bottom:12px}.bar{height:8px;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%}
+.prod-card{padding:16px;margin-bottom:12px}.prod-card h2{font-size:1.6rem;line-height:1.05;margin:0 0 12px}.perg{font-size:.85rem;margin:0 0 8px}
+.step{display:flex;gap:8px;align-items:stretch;height:62px}.step .mm{width:58px;display:grid;place-items:center;font-size:1.8rem;font-weight:800}.step .qt{flex:1;display:grid;place-items:center;font-size:2.2rem;font-weight:800}
+.peq{display:block;margin-top:12px;font-size:.78rem;opacity:.7}.links3{display:flex;justify-content:space-around;font-size:.78rem;font-weight:700;opacity:.75;margin-top:12px}
+.veredito{text-align:center;padding:18px 12px;margin-bottom:12px}.veredito small{display:block;font-weight:800;font-size:.85rem}.veredito b{display:block;font-size:2.4rem;line-height:1.1;margin:2px 0}.veredito span{font-size:.75rem}
+.itens>div{display:flex;align-items:center;gap:8px;padding:9px 2px;font-size:.82rem}.itens span{flex:1}.itens b{white-space:nowrap}.pt{width:9px;height:9px;border-radius:50%;flex:none}
+
+.a{background:#cfb98f;background-image:repeating-linear-gradient(90deg,#0000 0 3px,#0000000a 3px 4px);color:#1a1208;font-family:"Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif;font-stretch:condensed}
+.a .marca,.a h4,.a h2,.a .btn,.a .veredito b,.a .num-card b{text-transform:uppercase;letter-spacing:.02em}
+.a .marca{font-size:1.25rem}.a .btn{border:3px solid #1a1208;border-radius:2px}.a .btn.principal{background:#ff6a00;color:#1a1208;box-shadow:4px 4px 0 #1a1208}.a .btn.sec{background:#f3ead6}.a .btn.ok{background:#1a1208;color:#ffb066}
+.a .num-card,.a .prod-card{background:#f7f0df;border:3px solid #1a1208;box-shadow:4px 4px 0 #1a120855;position:relative}.a .num-card::before{content:"";position:absolute;right:10px;top:-3px;width:34px;height:12px;background:#ff6a00;border:3px solid #1a1208;border-top:0}
+.a .num-card b{font-size:2.3rem;color:#ff6a00;-webkit-text-stroke:1.5px #1a1208}
+.a .linha{border-bottom:2px dashed #1a120866}.a .tag{border:2px solid #1a1208;background:#f7f0df}.a .tag.ru{background:#ff6a00}.a .tag.ok{background:#b9d99b}.a .tag.av{background:#ffd34d}
+.a h4{background:#1a1208;color:#ffb066;display:inline-block;padding:3px 8px}.a .tabs{background:#1a1208;color:#d9c9a6}.a .tabs .on{background:#ff6a00;color:#1a1208}
+.a .bar{background:#f7f0df;border:2px solid #1a1208}.a .bar i{background:#ff6a00}.a .step .mm,.a .step .qt{border:3px solid #1a1208;background:#fffaf0}.a .step .mm{background:#1a1208;color:#ffb066}
+.a .veredito{background:#f7f0df;border:3px solid #c0261b;color:#c0261b;box-shadow:4px 4px 0 #c0261b55;transform:rotate(-1.2deg)}.a .veredito b{font-size:2.6rem;-webkit-text-stroke:1px #c0261b}
+.a .itens>div{border-bottom:2px dashed #1a120866;font-size:.88rem;text-transform:uppercase}.a .pt{background:#c0261b;border-radius:0}
+
+.b{background:#fbf8ee;background-image:linear-gradient(90deg,#0000 38px,#e4a09a 38px 40px,#0000 40px),repeating-linear-gradient(#0000 0 27px,#bcd0ea 27px 28px);color:#1d2a4a;font-family:Georgia,"Times New Roman",serif}
+.b .tela{padding-left:50px}.b .marca{font-size:1.25rem;font-style:italic}.b .btn{border-radius:6px;border:2px solid #1d3a8a;font-family:system-ui,sans-serif}
+.b .btn.principal{background:#1d3a8a;color:#fff}.b .btn.sec{background:#fff;color:#1d3a8a}.b .btn.ok{background:#1f7a4d;border-color:#1f7a4d;color:#fff}
+.b .num-card{background:#fff;border:1.5px solid #1d3a8a;border-radius:4px 14px 4px 14px;transform:rotate(-.6deg)}.b .num-card b{color:#1d3a8a}
+.b h4{font-family:system-ui,sans-serif;color:#1d3a8a;border-bottom:2px solid #1d3a8a;padding-bottom:2px;display:inline-block}
+.b .linha{background:#fffdf5cc;margin-bottom:6px;padding:9px 10px;border-radius:3px;border-left:4px solid #1d3a8a}.b .tag{border-radius:3px;background:#e8eefc}.b .tag.ru{background:#fbe0dc;color:#c0261b;text-decoration:underline wavy}.b .tag.ok{background:#dcf2e6;color:#1f7a4d}.b .tag.av{background:#fff0c2}
+.b .tabs{background:#1d3a8a;color:#c9d6f7;font-family:system-ui,sans-serif}.b .tabs .on{color:#fff;box-shadow:inset 0 -4px #ffd24d}
+.b .bar{background:#fff;border:1.5px solid #1d3a8a;border-radius:3px}.b .bar i{background:#1d3a8a}
+.b .prod-card{background:#fff;border:1.5px solid #1d3a8a;border-radius:4px}.b .prod-card h2{font-style:italic}.b .step .mm{background:#e8eefc;border:1.5px solid #1d3a8a;border-radius:4px}.b .step .qt{border-bottom:3px solid #1d3a8a;color:#1d3a8a;background:#fffdf5}
+.b .veredito{background:#fff;border:2px solid #c0261b;color:#c0261b;border-radius:4px 16px 4px 16px;transform:rotate(.8deg)}.b .veredito b{font-style:italic}
+.b .itens>div{border-bottom:1px solid #bcd0ea;color:#c0261b}.b .itens b{text-decoration:underline wavy #c0261b}.b .pt{background:#c0261b}
+
+.c{background:#f5f6f8;color:#101828;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.c .marca{font-size:1.2rem;letter-spacing:-.02em}.c .btn{border-radius:999px;padding:17px 10px;font-weight:700}
+.c .btn.principal{background:#0f9d63;color:#fff;box-shadow:0 8px 18px #0f9d6340}.c .btn.sec{background:#fff;color:#101828;box-shadow:inset 0 0 0 1.5px #e0e3e8}.c .btn.ok{background:#0f9d63}
+.c .num-card{background:#fff;border-radius:22px;box-shadow:0 6px 24px #10182812;padding:18px}.c .num-card small{color:#667085}.c .num-card b{font-size:2.4rem;letter-spacing:-.04em}.c .num-card span{color:#667085}
+.c h4{color:#667085;font-weight:600;text-transform:none;font-size:.85rem;letter-spacing:0}
+.c .linha{background:#fff;border-radius:16px;padding:12px 14px;margin-bottom:8px;box-shadow:0 2px 8px #1018280a}.c .tag{border-radius:999px;background:#eef0f3}.c .tag.ru{background:#fee4e2;color:#b42318}.c .tag.ok{background:#d1fadf;color:#05603a}.c .tag.av{background:#fef0c7;color:#93370d}
+.c .tabs{background:#fff;color:#98a2b3;box-shadow:0 -4px 20px #1018280d}.c .tabs .on{color:#0f9d63}
+.c .bar{background:#e4e7ec;border-radius:99px}.c .bar i{background:#0f9d63;border-radius:99px}
+.c .prod-card{background:#fff;border-radius:24px;box-shadow:0 6px 24px #10182812}.c .prod-card h2{letter-spacing:-.03em}.c .step .mm{background:#f2f4f7;border-radius:18px}.c .step .qt{font-size:2.6rem;letter-spacing:-.04em}
+.c .veredito{background:#fff;border-radius:24px;box-shadow:0 6px 24px #10182812}.c .veredito small{color:#b42318}.c .veredito b{letter-spacing:-.04em}.c .veredito span{color:#667085}
+.c .itens{background:#fff;border-radius:20px;padding:4px 12px;margin-bottom:12px;box-shadow:0 2px 8px #1018280a}.c .itens>div{border-bottom:1px solid #f0f1f4}.c .itens>div:last-child{border:0}.c .pt{background:#f04438}
+</style></head><body><header class="pg"><h1>Escolha um estilo</h1><p>É o mesmo app em 3 visuais, mostrando as 3 telas principais: início, contar e resultado. Diga só a letra (A, B ou C), ou misture: "A, mas com as cores do C".</p></header><section class="est"><div class="cab"><span class="letra">A</span><h2>Etiqueta de caixa</h2></div><p class="desc">Cara de depósito: papelão, etiqueta, letras grandes e secas, laranja de segurança. Forte, prático, lembra carimbo de mercadoria.</p><div class="fones"><div class="fone a"><div class="barra-st"><span>9:41</span><span>●●●</span></div><div class="tela"><div class="topo-app"><b class="marca">Conferência</b><span class="mes">dezembro</span></div>
+<a class="btn principal">Chegou uma entrega</a>
+<a class="btn sec">Conferir sem nota</a>
+<div class="num-card"><small>Perda evitada no mês</small><b>R$ 362,14</b><span>5 entregas · 4 com problema</span></div>
+<h4>Em andamento</h4>
+<div class="linha"><div><b>Mercearia Bom Preço</b><small>Nota 2210 · 5 produtos</small></div><i class="tag av">2 de 5</i></div>
+<h4>Últimas</h4>
+<div class="linha"><div><b>Laticínios Serra Azul</b><small>Nota 8902 · 29/12</small></div><i class="tag ru">R$ 36,50</i></div>
+<div class="linha"><div><b>Hortifruti Central</b><small>Nota 912 · 30/12</small></div><i class="tag ok">certo</i></div>
+<div class="tabs"><span class="on">Entregas</span><span>Validade</span><span>Relatório</span><span>Mais</span></div></div></div><div class="fone a"><div class="barra-st"><span>9:41</span><span>●●●</span></div><div class="tela"><div class="topo-app"><span class="volta">‹</span><b class="marca">Distribuidora Exemplo</b></div>
+<div class="prog"><span>3 de 6 contados</span><div class="bar"><i style="width:50%"></i></div></div>
+<div class="prod-card"><h2>Iogurte natural 170g</h2><p class="perg">Quantas unidades chegaram?</p>
+<div class="step"><span class="mm">−</span><span class="qt">45</span><span class="mm">+</span></div>
+<small class="peq">Validade ou produto estragado ▸</small></div>
+<a class="btn principal ok">Próximo ›</a>
+<div class="links3"><span>Não chegou</span><span>Pular</span><span>Outro produto</span></div></div></div><div class="fone a"><div class="barra-st"><span>9:41</span><span>●●●</span></div><div class="tela"><div class="topo-app"><span class="volta">‹</span><b class="marca">Distribuidora Exemplo</b></div>
+<div class="veredito"><small>Encontramos problemas</small><b>R$ 268,50</b><span>para cobrar do fornecedor</span></div>
+<div class="itens"><div><i class="pt"></i><span>Faltou 3 · Iogurte natural</span><b>R$ 6,30</b></div><div><i class="pt"></i><span>Faltou 6 · Queijo mussarela</span><b>R$ 228,00</b></div><div><i class="pt"></i><span>Estragado 2 · Refrigerante</span><b>R$ 16,80</b></div><div><i class="pt"></i><span>Preço acima · Leite cx 12</span><b>R$ 17,40</b></div></div>
+<a class="btn principal ok">Enviar aviso pelo WhatsApp</a>
+<a class="btn sec">Voltar ao início</a></div></div></div></section><section class="est"><div class="cab"><span class="letra">B</span><h2>Caderno de conferência</h2></div><p class="desc">Cara de papel e caneta, que o dono já conhece: folha pautada, tinta azul, caneta vermelha no que deu errado. Calmo e fácil de entender.</p><div class="fones"><div class="fone b"><div class="barra-st"><span>9:41</span><span>●●●</span></div><div class="tela"><div class="topo-app"><b class="marca">Conferência</b><span class="mes">dezembro</span></div>
+<a class="btn principal">Chegou uma entrega</a>
+<a class="btn sec">Conferir sem nota</a>
+<div class="num-card"><small>Perda evitada no mês</small><b>R$ 362,14</b><span>5 entregas · 4 com problema</span></div>
+<h4>Em andamento</h4>
+<div class="linha"><div><b>Mercearia Bom Preço</b><small>Nota 2210 · 5 produtos</small></div><i class="tag av">2 de 5</i></div>
+<h4>Últimas</h4>
+<div class="linha"><div><b>Laticínios Serra Azul</b><small>Nota 8902 · 29/12</small></div><i class="tag ru">R$ 36,50</i></div>
+<div class="linha"><div><b>Hortifruti Central</b><small>Nota 912 · 30/12</small></div><i class="tag ok">certo</i></div>
+<div class="tabs"><span class="on">Entregas</span><span>Validade</span><span>Relatório</span><span>Mais</span></div></div></div><div class="fone b"><div class="barra-st"><span>9:41</span><span>●●●</span></div><div class="tela"><div class="topo-app"><span class="volta">‹</span><b class="marca">Distribuidora Exemplo</b></div>
+<div class="prog"><span>3 de 6 contados</span><div class="bar"><i style="width:50%"></i></div></div>
+<div class="prod-card"><h2>Iogurte natural 170g</h2><p class="perg">Quantas unidades chegaram?</p>
+<div class="step"><span class="mm">−</span><span class="qt">45</span><span class="mm">+</span></div>
+<small class="peq">Validade ou produto estragado ▸</small></div>
+<a class="btn principal ok">Próximo ›</a>
+<div class="links3"><span>Não chegou</span><span>Pular</span><span>Outro produto</span></div></div></div><div class="fone b"><div class="barra-st"><span>9:41</span><span>●●●</span></div><div class="tela"><div class="topo-app"><span class="volta">‹</span><b class="marca">Distribuidora Exemplo</b></div>
+<div class="veredito"><small>Encontramos problemas</small><b>R$ 268,50</b><span>para cobrar do fornecedor</span></div>
+<div class="itens"><div><i class="pt"></i><span>Faltou 3 · Iogurte natural</span><b>R$ 6,30</b></div><div><i class="pt"></i><span>Faltou 6 · Queijo mussarela</span><b>R$ 228,00</b></div><div><i class="pt"></i><span>Estragado 2 · Refrigerante</span><b>R$ 16,80</b></div><div><i class="pt"></i><span>Preço acima · Leite cx 12</span><b>R$ 17,40</b></div></div>
+<a class="btn principal ok">Enviar aviso pelo WhatsApp</a>
+<a class="btn sec">Voltar ao início</a></div></div></div></section><section class="est"><div class="cab"><span class="letra">C</span><h2>Limpo e moderno</h2></div><p class="desc">Cara de app de banco: fundo claro, muito espaço, um número grande, um verde. Simples e leve, sem enfeite.</p><div class="fones"><div class="fone c"><div class="barra-st"><span>9:41</span><span>●●●</span></div><div class="tela"><div class="topo-app"><b class="marca">Conferência</b><span class="mes">dezembro</span></div>
+<a class="btn principal">Chegou uma entrega</a>
+<a class="btn sec">Conferir sem nota</a>
+<div class="num-card"><small>Perda evitada no mês</small><b>R$ 362,14</b><span>5 entregas · 4 com problema</span></div>
+<h4>Em andamento</h4>
+<div class="linha"><div><b>Mercearia Bom Preço</b><small>Nota 2210 · 5 produtos</small></div><i class="tag av">2 de 5</i></div>
+<h4>Últimas</h4>
+<div class="linha"><div><b>Laticínios Serra Azul</b><small>Nota 8902 · 29/12</small></div><i class="tag ru">R$ 36,50</i></div>
+<div class="linha"><div><b>Hortifruti Central</b><small>Nota 912 · 30/12</small></div><i class="tag ok">certo</i></div>
+<div class="tabs"><span class="on">Entregas</span><span>Validade</span><span>Relatório</span><span>Mais</span></div></div></div><div class="fone c"><div class="barra-st"><span>9:41</span><span>●●●</span></div><div class="tela"><div class="topo-app"><span class="volta">‹</span><b class="marca">Distribuidora Exemplo</b></div>
+<div class="prog"><span>3 de 6 contados</span><div class="bar"><i style="width:50%"></i></div></div>
+<div class="prod-card"><h2>Iogurte natural 170g</h2><p class="perg">Quantas unidades chegaram?</p>
+<div class="step"><span class="mm">−</span><span class="qt">45</span><span class="mm">+</span></div>
+<small class="peq">Validade ou produto estragado ▸</small></div>
+<a class="btn principal ok">Próximo ›</a>
+<div class="links3"><span>Não chegou</span><span>Pular</span><span>Outro produto</span></div></div></div><div class="fone c"><div class="barra-st"><span>9:41</span><span>●●●</span></div><div class="tela"><div class="topo-app"><span class="volta">‹</span><b class="marca">Distribuidora Exemplo</b></div>
+<div class="veredito"><small>Encontramos problemas</small><b>R$ 268,50</b><span>para cobrar do fornecedor</span></div>
+<div class="itens"><div><i class="pt"></i><span>Faltou 3 · Iogurte natural</span><b>R$ 6,30</b></div><div><i class="pt"></i><span>Faltou 6 · Queijo mussarela</span><b>R$ 228,00</b></div><div><i class="pt"></i><span>Estragado 2 · Refrigerante</span><b>R$ 16,80</b></div><div><i class="pt"></i><span>Preço acima · Leite cx 12</span><b>R$ 17,40</b></div></div>
+<a class="btn principal ok">Enviar aviso pelo WhatsApp</a>
+<a class="btn sec">Voltar ao início</a></div></div></div></section></body></html>
