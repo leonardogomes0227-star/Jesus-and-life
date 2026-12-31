@@ -153,7 +153,7 @@ footer{background:#0a1d30;color:#8ea3b8;padding:32px 0;font-size:.85rem}
 </head>
 <body>
 <nav><div class="wrap"><b><i>IM</i>Inteligência do Mercado</b>
-<div>{% block menu %}<a href="/#ferramentas">Ferramentas</a><a href="/#breve">Em breve</a><a href="/#testar">Testar</a><a href="#" onclick="window.print();return false">Imprimir / PDF</a>{% endblock %}</div></div></nav>
+<div>{% block menu %}<a href="/mercado#ferramentas">Ferramentas</a><a href="/mercado#breve">Em breve</a><a href="/mercado#testar">Testar</a><a href="/">← Conferência de recebimento</a><a href="#" onclick="window.print();return false">Imprimir / PDF</a>{% endblock %}</div></div></nav>
 {% block corpo %}{% endblock %}
 <footer><div class="wrap">Inteligência do Mercado · versão 0.2 · Análise gerencial, não substitui o contador. Os números das páginas de apresentação são de um mercado fictício.
  <span class="nao-imprimir"> · <a href="/roteiro">Roteiro de apresentação</a>{% if liberado %} · <a href="/sair">Sair</a>{% endif %}</span></div></footer>

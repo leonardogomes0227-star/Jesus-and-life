@@ -3,8 +3,23 @@ import io
 from app import app
 
 
-def test_pagina_inicial():
-    assert b"Relat" in app.test_client().get("/").data
+def test_pagina_inicial_e_o_app_de_conferencia():
+    r = app.test_client().get("/")
+    assert r.status_code == 200 and b"/static/conf/app.js" in r.data and b"manifest" in r.data
+
+
+def test_pagina_do_mercado():
+    assert b"Relat" in app.test_client().get("/mercado").data
+
+
+def test_service_worker_e_manifesto():
+    c = app.test_client()
+    r = c.get("/sw.js")
+    assert r.status_code == 200 and r.headers["Service-Worker-Allowed"] == "/" and b"caches" in r.data
+    assert c.get("/manifest.webmanifest").status_code == 200
+    assert c.get("/plano").status_code == 200
+    for arq in ("app.js", "nucleo.js", "style.css", "exemplo-nfe.xml", "exemplo-pedido.txt"):
+        assert c.get("/static/conf/" + arq).status_code == 200
 
 
 def test_rejeita_arquivo_que_nao_e_pdf(monkeypatch):
@@ -72,5 +87,5 @@ def test_comparar_envio_logado(monkeypatch):
 
 
 def test_demais_paginas_abrem():
-    for u in ("/", "/roteiro", "/comparar", "/entrar"):
+    for u in ("/", "/mercado", "/roteiro", "/comparar", "/entrar"):
         assert app.test_client().get(u).status_code == 200

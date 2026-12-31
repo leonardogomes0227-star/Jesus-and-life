@@ -1,3 +1,21 @@
+# Conferência de recebimento e validade
+
+Aplicativo de celular para quem recebe mercadoria num mercado pequeno: o pedido vira lista, e a conferência é item por item, com o produto na mão.
+
+**Sem banco de dados, por enquanto.** Tudo fica no aparelho (`localStorage`), em `static/conf/`. O servidor Flask só entrega as páginas. Há cópia de segurança em JSON na tela "Dados".
+
+- `/` aplicativo (funciona sem internet depois da primeira visita)
+- `/plano` plano de teste de 90 dias e fichas para imprimir
+- `/mercado` a apresentação anterior, "Inteligência do Mercado"
+
+Fluxo: XML da nota + pedido colado → comparação antes do caminhão sair → contagem às cegas (sem botão "veio certo") → fechamento bloqueado com item pendente → comprovante com foto, nome e assinatura → lista de validade do dia → relatório do mês.
+
+Lógica em `static/conf/nucleo.js` (testes: `node --test tests/nucleo.test.mjs`). Exemplo inventado: `static/conf/exemplo-nfe.xml`, gerado por `scripts/gerar_exemplo_nfe.py`.
+
+**Não testado:** leitura de código de barras pela câmera (precisa de celular Android com Chrome), envio real por WhatsApp, XML de nota real. Dados não vão a lugar nenhum; trocar de celular exige a cópia de segurança.
+
+---
+
 # Inteligência do Mercado (versão 0.2)
 
 Primeira base do **Sistema de Inteligência Financeira**. Ela lê o *Relatório de lucratividade*
