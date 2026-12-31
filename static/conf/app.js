@@ -58,12 +58,16 @@
   }
   const chip = (txt, tipo) => '<span class="chip ' + (tipo || '') + '">' + esc(txt) + '</span>';
   function topo(titulo, volta) {
-    return '<div class="topo">' + (volta ? '<a href="' + volta + '">←</a>' : '') + '<h1>' + esc(titulo) + '</h1></div>';
+    return '<header class="topo">' + (volta ? '<a href="' + volta + '" aria-label="Voltar">‹</a>' : '') + '<h1>' + esc(titulo) + '</h1></header>';
   }
   function navegacao() {
     const h = location.hash.replace(/^#\/?/, '').split('/')[0];
-    const it = (href, ico, txt, ativo) => '<a href="' + href + '" class="' + (ativo ? 'on' : '') + '"><b>' + ic(ico) + '</b>' + txt + '</a>';
-    return '<nav class="nav">' + it('#/', 'truck', 'Entregas', h === '' || h === 'e' || h === 'nova') + it('#/hoje', 'clock', 'Validade', h === 'hoje') + it('#/mes', 'chart', 'Relatório', h === 'mes') + it('#/dados', 'gear', 'Mais', h === 'dados' || h === 'caderno' || h === 'teste') + '</nav>';
+    const it = (href, ico, txt, ativo, cl) => '<a href="' + href + '" class="' + (ativo ? 'on ' : '') + (cl || '') + '"><b>' + ic(ico) + '</b><span>' + txt + '</span></a>';
+    return '<nav class="nav"><a class="brand" href="#/"><span class="logo">' + ic('check') + '</span><span><b>Conferência</b><small>Recebimento e validade</small></span></a>' +
+      '<a class="novo" href="#/nova">' + ic('truck') + '<span>Nova entrega</span></a><div class="menu">' +
+      it('#/', 'truck', 'Entregas', h === '' || h === 'e' || h === 'nova') + it('#/hoje', 'clock', 'Validade', h === 'hoje') + it('#/mes', 'chart', 'Relatório', h === 'mes') +
+      it('#/caderno', 'pen', 'Caderno', h === 'caderno', 'so-desk') + it('#/dados', 'gear', 'Mais', h === 'dados' || h === 'teste') + '</div>' +
+      '<p class="rodape-nav">Os dados ficam só neste aparelho. Faça a cópia de segurança em Mais.</p></nav>';
   }
   function pinta(html, rota) {
     clearInterval(timer);
@@ -73,6 +77,24 @@
     window.scrollTo(0, 0);
     if (rota && rota.depois) rota.depois();
   }
+
+  // ---------- componentes visuais ----------
+  function barras(s) {
+    s = String(s || '0'); if (s.length < 24) s = s.repeat(Math.ceil(24 / s.length)); let x = 0, r = '';
+    for (let n = 0; n < s.length * 3; n++) { const bw = 1 + ((s.charCodeAt(n % s.length) + n * 7) % 3); if (n % 2 === 0) r += '<rect x="' + x + '" y="0" width="' + bw + '" height="40"/>'; x += bw; }
+    return '<svg viewBox="0 0 ' + x + ' 40" preserveAspectRatio="none" aria-hidden="true">' + r + '</svg>';
+  }
+  function ticket(o) {
+    return '<div class="ticket"><div class="t-top"><b>' + esc(o.forn) + '</b><span>' + esc(o.sub) + '</span></div><div class="barras">' + barras(o.chave) + '</div>' +
+      '<div class="t-linhas">' + (o.linhas.length ? o.linhas.map((l) => '<div class="tl ' + (l[2] || '') + '"><span>' + esc(l[0]) + '</span><i></i><b>' + esc(l[1]) + '</b></div>').join('') : '<div class="tl"><span>Quantidades e preços batem</span></div>') + '</div>' +
+      '<div class="t-selo"><div class="carimbo ' + o.tipo + '">' + esc(o.veredito) + '</div></div>' +
+      '<div class="t-total"><span>' + esc(o.rotuloTotal) + '</span><b>' + esc(o.total) + '</b></div></div>';
+  }
+  const kpi = (rot, val, sub, cl) => '<div class="kpi ' + (cl || '') + '"><span>' + rot + '</span><b>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
+  const listaFornecedores = (arr) => {
+    const mx = Math.max(1, ...arr.map((f) => f.valor));
+    return arr.length ? arr.slice(0, 6).map((f) => '<div class="fbar"><div class="fl"><span>' + esc(f.nome) + '</span><b>' + brl(f.valor) + '</b></div><div class="trilho"><i style="width:' + Math.max(f.valor ? 4 : 0, f.valor / mx * 100) + '%"></i></div><small>' + f.comDiv + ' de ' + f.entregas + ' entrega(s) com problema</small></div>').join('') : '<p class="mudo">Nenhuma entrega fechada neste mês.</p>';
+  };
 
   // ---------- criar entrega ----------
   function criarEntrega(xmlTxt, pedTxt, fornecedorManual) {
@@ -134,21 +156,30 @@
   const rotas = {};
 
   rotas.inicio = function () {
-    const abertas = S.recebimentos.filter((r) => r.estado === 'aberto');
-    const fechadas = S.recebimentos.filter((r) => r.estado === 'fechado').slice(0, 3);
+    const hoje = N.hojeISO(), mes = hoje.slice(0, 7);
+    if (!S.recebimentos.length) {
+      return pinta('<section class="vazio"><div class="vz-txt"><span class="selo">Recebimento de mercadoria</span><h1>Nenhuma entrega passa sem ser conferida.</h1><p>Pedido e nota lado a lado. Cada produto contado com a mão. O que faltou, estragou ou vence cedo vira um aviso pronto para o fornecedor.</p>' +
+        '<a class="btn hi grande" href="#/nova">' + ic('truck') + 'Chegou uma entrega</a><button class="btn sec" data-acao="exemplo">' + ic('play') + 'Ver com um exemplo</button></div>' +
+        '<div class="vz-ticket">' + ticket({ forn: 'Distribuidora Exemplo', sub: 'Nota 1234 · exemplo', chave: '35261212345678000199', linhas: [['Faltou 3 · IOGURTE NATURAL', 'R$ 6,30', 'bad'], ['Faltou 6 · QUEIJO MUSSARELA KG', 'R$ 228,00', 'bad'], ['Estragado 2 · REFRIGERANTE 2L', 'R$ 16,80', 'bad'], ['Preço acima · LEITE CX12', 'R$ 17,40', 'bad']], rotuloTotal: 'A cobrar', total: 'R$ 268,50', tipo: 'ruim', veredito: 'Com divergência' }) + '</div></section>' +
+        '<div class="tres"><div><b>1</b><h3>Compare</h3><p>A nota que chegou contra o pedido que você fez. Preço trocado, item cortado e quantidade a menos aparecem antes do caminhão ir embora.</p></div><div><b>2</b><h3>Conte</h3><p>Um produto por vez, com o produto na mão. Não existe botão "veio certo": quem não contou não termina.</p></div><div><b>3</b><h3>Cobre</h3><p>O resultado já sai em reais, com o texto pronto para mandar no WhatsApp para o fornecedor.</p></div></div>');
+    }
+    const m = N.relatorioMes(S.recebimentos, mes, hoje, cfg().curtaDias), puxar = paraPuxar();
+    const abertas = S.recebimentos.filter((r) => r.estado === 'aberto'), fechadas = S.recebimentos.filter((r) => r.estado === 'fechado').slice(0, 6);
+    const pct = m.entregas ? Math.round(m.comDivergencia / m.entregas * 100) : 0;
     const linha = (r) => {
-      const feitos = r.itens.filter((i) => i.contado != null).length;
-      const tag = r.estado === 'fechado' ? (resumoDe(r).comDivergencia ? chip('com problema', 'bad') : chip('tudo certo', 'ok')) : chip(feitos + ' de ' + r.itens.length, 'warn');
-      return '<a class="item" href="#/e/' + r.id + '"><div><div class="nome">' + esc(r.fornecedor) + '</div><div class="sub">' + (r.numero ? 'Nota ' + esc(r.numero) : 'Sem número') + '</div></div>' + tag + '</a>';
+      const feitos = r.itens.filter((i) => i.contado != null).length, s = r.estado === 'fechado' ? resumoDe(r) : null;
+      const tag = s ? (s.comDivergencia ? chip('problema · ' + brl(s.perdaEvitada), 'bad') : chip('tudo certo', 'ok')) : chip(feitos + ' de ' + r.itens.length + ' contados', 'warn');
+      return '<a class="item" href="#/e/' + r.id + '"><div><div class="nome">' + esc(r.fornecedor) + '</div><div class="sub">' + (r.numero ? 'Nota ' + esc(r.numero) : 'Sem número') + ' · ' + r.itens.length + ' produtos' + (r.emissao ? ' · ' + dataBR(r.emissao) : '') + '</div></div>' + tag + '</a>';
     };
-    pinta('<div class="marca"><span class="logo">' + ic('check') + '</span><div><b>Conferência</b><small>Receber mercadoria sem erro</small></div></div>' +
-      '<a class="btn hi grande" href="#/nova">' + ic('truck') + 'Chegou uma entrega</a>' +
-      (S.recebimentos.length ? '' :
-        '<div class="como"><b>Como funciona</b><ol><li>Coloque a nota e o pedido.</li><li>Conte um produto de cada vez.</li><li>Veja o que faltou e mande para o fornecedor.</li></ol></div>' +
-        '<button class="btn sec" data-acao="exemplo">' + ic('play') + 'Ver com um exemplo</button>') +
-      (abertas.length ? '<h2>Continuar</h2><div class="card suave">' + abertas.map(linha).join('') + '</div>' : '') +
-      (fechadas.length ? '<h2>Últimas entregas</h2><div class="card suave">' + fechadas.map(linha).join('') + '</div>' : '') +
-      '<details class="sim"><summary>Abrir pelo código de barras da nota</summary><label for="chave">Os 44 números da nota</label><div class="linha"><input id="chave" inputmode="numeric" placeholder="44 números" autocomplete="off">' + botaoCamera('chave') + '</div><button class="btn" data-acao="abrir-chave" style="margin-top:12px">Abrir</button><a href="#" class="mudo" data-acao="chave-exemplo">Usar a chave do exemplo</a></details>');
+    pinta('<header class="topo"><h1>Entregas</h1><a class="novo-top" href="#/nova">+ Nova entrega</a></header>' +
+      '<a class="btn hi grande so-mob" href="#/nova">' + ic('truck') + 'Chegou uma entrega</a>' +
+      '<div class="kpis">' + kpi('Perda evitada em ' + nomeMes(mes), brl(m.perdaEvitada), 'o que foi cobrado ou não pago', 'escuro') + kpi('Entregas fechadas', m.entregas, 'neste mês') + kpi('Com problema', pct + '%', m.comDivergencia + ' de ' + m.entregas, pct > 50 ? 'alerta' : '') + kpi('Para puxar', puxar.length, 'vencidos ou perto de vencer', puxar.length ? 'alerta' : '') + '</div>' +
+      '<div class="dash"><div>' +
+      (abertas.length ? '<h2>Em andamento</h2><div class="card suave">' + abertas.map(linha).join('') + '</div>' : '') +
+      '<h2>Últimas entregas</h2><div class="card suave">' + (fechadas.length ? fechadas.map(linha).join('') : '<p class="mudo" style="margin:8px">Nenhuma entrega terminada ainda.</p>') + '</div></div>' +
+      '<div><h2>Quem mais errou</h2><div class="card suave">' + listaFornecedores(m.fornecedores) + '</div>' +
+      '<h2>Vence logo</h2><div class="card suave">' + (puxar.length ? puxar.slice(0, 4).map((x) => '<a class="item" href="#/hoje"><div><div class="nome">' + esc(x.i.desc) + '</div><div class="sub">' + esc(x.r.fornecedor) + '</div></div>' + (x.dias < 0 ? chip('VENCIDO', 'bad') : chip(x.dias === 0 ? 'hoje' : x.dias === 1 ? 'amanhã' : x.dias + ' dias', x.dias <= 7 ? 'bad' : 'warn')) + '</a>').join('') : '<p class="mudo" style="margin:8px">Nada para puxar agora.</p>') + '</div>' +
+      '<details class="sim"><summary>Abrir pelo código de barras da nota</summary><label for="chave">Os 44 números da nota</label><div class="linha"><input id="chave" inputmode="numeric" placeholder="44 números" autocomplete="off">' + botaoCamera('chave') + '</div><button class="btn" data-acao="abrir-chave" style="margin-top:12px">Abrir</button><a href="#" class="mudo" data-acao="chave-exemplo">Usar a chave do exemplo</a></details></div></div>');
   };
 
   // ---------- guia de teste ----------
@@ -307,7 +338,8 @@
         '<div class="card suave">' + rec.itens.map((i) => '<a class="item" href="#" data-acao="abrir-item" data-item="' + i.id + '"><div><div class="nome">' + esc(i.desc) + '</div></div>' + statusItem(i) + '</a>').join('') + '</div>' +
         '<button class="btn sec" data-acao="sair-lista">‹ Voltar a contar</button>';
     }
-    pinta(cab + prog + corpo, { depois: () => {
+    const lateral = (UI.modoLista || UI.desconhecido) ? '' : '<aside class="lateral"><h3>Produtos desta nota</h3>' + rec.itens.map((i) => '<a class="lat' + (atual && atual.id === i.id ? ' on' : '') + '" href="#" data-acao="abrir-item" data-item="' + i.id + '"><span>' + esc(i.desc) + '</span>' + statusItem(i) + '</a>').join('') + '</aside>';
+    pinta(cab + prog + '<div class="duas"><div>' + corpo + '</div>' + lateral + '</div>', { depois: () => {
       const ini = $('#tempo');
       if (ini && rec.iniciadoEm) { const f = () => { ini.textContent = '· ' + Math.floor((Date.now() - rec.iniciadoEm) / 60000) + ' min'; }; f(); timer = setInterval(f, 15000); }
       const c = $('#q') || $('#cod'); if (c) setTimeout(() => c.focus(), 50);
@@ -317,29 +349,21 @@
   rotas.fechar = function (rec, cab) {
     const s = resumoDe(rec);
     if (!s.podeFechar && rec.estado === 'aberto') marca('bloqueio');
+    if (!s.podeFechar) {
+      return pinta(cab + '<div class="aviso"><b>Faltam ' + s.pendentes.length + ' produto(s) para contar.</b> Só dá para terminar depois de contar todos.</div><a class="btn hi grande" href="#/e/' + rec.id + '/conferir">Continuar contando ›</a>');
+    }
     const L = [];
     s.faltas.forEach((f) => L.push(['Faltou ' + qtdTxt(f.qtd) + ' · ' + f.it.desc, brl(f.valor), 'bad']));
     s.avarias.forEach((f) => L.push(['Estragado ' + f.qtd + ' · ' + f.it.desc, brl(f.valor), 'bad']));
-    s.precos.forEach((f) => L.push(['Preço acima do pedido · ' + f.it.desc, brl(f.valor), 'bad']));
+    s.precos.forEach((f) => L.push(['Preço acima · ' + f.it.desc, brl(f.valor), 'bad']));
     s.sobras.forEach((f) => L.push(['Sobrou ' + qtdTxt(f.qtd) + ' · ' + f.it.desc, '', 'warn']));
     s.validades.forEach((v) => L.push([(v.classe === 'vencido' ? 'VENCIDO' : 'Vence em ' + v.dias + ' dia(s)') + ' · ' + v.it.desc, '', v.classe === 'vencido' ? 'bad' : 'warn']));
-    const linhas = L.length ? '<div class="card suave">' + L.map((x) => '<div class="dif"><span class="pt ' + x[2] + '"></span><div style="flex:1">' + esc(x[0]) + '</div><b>' + x[1] + '</b></div>').join('') + '</div>' : '';
-    let corpo = '';
-    if (!s.podeFechar) {
-      corpo = '<div class="aviso"><b>Faltam ' + s.pendentes.length + ' produto(s) para contar.</b> Só dá para terminar depois de contar todos.</div><a class="btn hi grande" href="#/e/' + rec.id + '/conferir">Continuar contando ›</a>';
-    } else {
-      corpo = s.comDivergencia
-        ? '<div class="resultado ruim"><span>Encontramos problemas</span><b>' + brl(s.perdaEvitada) + '</b><small>para cobrar do fornecedor</small></div>'
-        : '<div class="resultado bom"><span>Tudo certo</span><b>✓</b><small>quantidades e preços batem</small></div>';
-      corpo += linhas;
-      if (rec.estado === 'aberto') corpo += '<button class="btn ' + (s.comDivergencia ? 'ruim' : 'ok') + ' grande" data-acao="fechar-entrega">Terminar entrega</button>';
-      else {
-        if (s.comDivergencia) corpo += '<button class="btn ok grande" data-acao="zap-rapido">' + ic('check') + 'Enviar aviso pelo WhatsApp</button><a class="btn sec" href="#/e/' + rec.id + '/divergencia">Adicionar foto e assinatura do motorista</a>';
-        corpo += '<a class="btn ' + (s.comDivergencia ? 'sec' : 'hi grande') + '" href="#/">Voltar ao início</a>';
-      }
-      if (rec.estado === 'fechado') corpo += '<div class="links"><a href="#" data-acao="reabrir">Reabrir para corrigir</a><a href="#" data-acao="apagar-entrega">Apagar</a></div>';
-    }
-    pinta(cab + corpo);
+    const tk = ticket({ forn: rec.fornecedor, sub: (rec.numero ? 'Nota ' + rec.numero : 'Sem número') + (rec.emissao ? ' · ' + dataBR(rec.emissao) : ''), chave: rec.chave || rec.numero || rec.id, linhas: L, rotuloTotal: s.comDivergencia ? 'A cobrar do fornecedor' : 'Diferença', total: brl(s.perdaEvitada), tipo: s.comDivergencia ? 'ruim' : 'bom', veredito: s.comDivergencia ? 'Com divergência' : 'Conferido' });
+    let ac;
+    if (rec.estado === 'aberto') ac = '<h3 style="margin-top:0">Tudo contado</h3><p class="mudo">Confira o ticket ao lado. Se estiver certo, termine a entrega.</p><button class="btn ' + (s.comDivergencia ? 'ruim' : 'ok') + ' grande" data-acao="fechar-entrega">Terminar entrega</button><a class="btn sec" href="#/e/' + rec.id + '/conferir">Corrigir uma contagem</a>';
+    else ac = '<h3 style="margin-top:0">Entrega terminada</h3>' + (s.comDivergencia ? '<button class="btn ok grande" data-acao="zap-rapido">' + ic('check') + 'Enviar aviso pelo WhatsApp</button><a class="btn sec" href="#/e/' + rec.id + '/divergencia">Adicionar foto e assinatura do motorista</a>' : '<p class="mudo">Nada a cobrar nesta entrega.</p>') +
+      '<a class="btn ' + (s.comDivergencia ? 'sec' : 'hi grande') + '" href="#/">Voltar ao início</a><div class="links"><a href="#" data-acao="reabrir">Reabrir para corrigir</a><a href="#" data-acao="apagar-entrega">Apagar</a></div>';
+    pinta(cab + '<div class="duas inv"><div class="tkw">' + tk + '</div><aside class="acoes card">' + ac + '</aside></div>');
   };
 
   // ---------- divergência: foto, motorista, assinatura, comprovante ----------
@@ -409,19 +433,27 @@
   rotas.mes = function (mes) {
     marca('mes');
     mes = mes || N.hojeISO().slice(0, 7);
-    const m = N.relatorioMes(S.recebimentos, mes, N.hojeISO(), cfg().curtaDias);
-    const mens = Number(cfg().mensalidade) || 0, mult = mens ? m.perdaEvitada / mens : 0;
-    const papel = Number(cfg().papelMinItem), lento = papel && m.minPorItem != null ? Math.round((m.minPorItem / papel - 1) * 100) : null;
+    const base = N.hojeISO(), m = N.relatorioMes(S.recebimentos, mes, base, cfg().curtaDias);
+    const recs = S.recebimentos.filter((r) => r.estado === 'fechado' && (r.fechadoEmISO || '').slice(0, 7) === mes);
+    let vf = 0, va = 0, vp = 0; const dia = {};
+    recs.forEach((r) => { const s = resumoDe(r); vf += s.valorFaltas; va += s.valorAvarias; vp += s.valorPrecos; dia[r.fechadoEmISO] = (dia[r.fechadoEmISO] || 0) + s.perdaEvitada; });
+    const tot = vf + va + vp, dias = Object.keys(dia).sort(), maxd = Math.max(1, ...dias.map((d) => dia[d]));
+    const mens = Number(cfg().mensalidade) || 0, mult = mens ? m.perdaEvitada / mens : 0, papel = Number(cfg().papelMinItem), lento = papel && m.minPorItem != null ? Math.round((m.minPorItem / papel - 1) * 100) : null;
     const avulsos = S.problemas.filter((p) => (p.data || '').slice(0, 7) === mes).reduce((s, p) => s + (Number(p.valor) || 0), 0);
-    pinta(topo('Fim do mês') + '<label for="mes" style="margin-top:0">Mês</label><input id="mes" type="month" value="' + mes + '" data-acao="mudar-mes">' +
-      '<div class="card" style="margin-top:14px"><div class="mudo">Perda evitada na conferência (faltas, defeitos, preço acima do pedido)</div><div class="grande-num">' + brl(m.perdaEvitada) + '</div><p class="mudo" style="margin:8px 0 0">' + m.entregas + ' entrega(s) fechada(s), ' + m.comDivergencia + ' com divergência</p></div>' +
-      '<details class="sim"><summary>Conta do teste: mensalidade e tempo</summary><div class="card suave"><b>Conta de meta, não previsão</b><p class="mudo" style="margin:6px 0 10px">Mensalidade proposta no plano de teste (a validar):</p><input id="mens" type="number" inputmode="decimal" value="' + mens + '" data-acao="cfg-mens">' +
-      (mens ? '<p style="margin:10px 0 0">A perda evitada deste mês é <b>' + (Math.round(mult * 10) / 10).toString().replace('.', ',') + ' vez(es)</b> a mensalidade. ' + (mult >= 3 ? chip('acima do mínimo de 3x', 'ok') : chip('abaixo de 3x: ponto de parar ou mudar', 'bad')) + '</p>' : '') + '</div>' +
-      '<div class="card suave"><b>Celular x papel</b><p class="mudo" style="margin:6px 0 10px">Se o celular ficar mais de 20% mais lento que o papel, a ideia não serve. Informe quantos minutos por item o papel leva:</p><input id="papel" type="number" inputmode="decimal" step="any" placeholder="min por item no papel" value="' + esc(cfg().papelMinItem) + '" data-acao="cfg-papel">' +
-      '<p style="margin:10px 0 0">Celular: <b>' + (m.minPorItem == null ? 'sem dados' : String(m.minPorItem).replace('.', ',') + ' min por item') + '</b>' + (lento == null ? '' : ' ' + (lento > 20 ? chip(lento + '% mais lento: ponto de parar', 'bad') : chip(lento <= 0 ? 'mais rápido que o papel' : lento + '% mais lento: dentro do limite', 'ok'))) + '</p></div>' +
-      '</details><h2>Fornecedores que mais erram</h2>' + (m.fornecedores.length ? '<div class="card suave"><table><tr><th>Fornecedor</th><th class="n">Entr.</th><th class="n">Erros</th><th class="n">R$</th></tr>' + m.fornecedores.map((f) => '<tr><td>' + esc(f.nome) + '</td><td class="n">' + f.entregas + '</td><td class="n">' + f.comDiv + '</td><td class="n">' + brl(f.valor) + '</td></tr>').join('') + '</table></div>' : '<p class="mudo">Nenhuma entrega fechada neste mês.</p>') +
-      (avulsos ? '<div class="card suave"><span class="mudo">Problemas anotados no caderno neste mês:</span> <b>' + brl(avulsos) + '</b></div>' : '') +
-      '<div class="linha sem-imp" style="margin-top:14px"><button class="btn sec" data-acao="csv-mes" data-mes="' + mes + '">Baixar planilha (CSV)</button><button class="btn sec" data-acao="imprimir">Imprimir</button></div>');
+    const pct = m.entregas ? Math.round(m.comDivergencia / m.entregas * 100) : 0;
+    const seg = (v, cl) => (tot ? '<i class="' + cl + '" style="width:' + (v / tot * 100) + '%"></i>' : '');
+    const leg = (cl, t, v) => '<div><span class="pt ' + cl + '"></span>' + t + '<b>' + brl(v) + '</b></div>';
+    pinta(topo('Relatório do mês') + '<div class="filtro"><label for="mes">Mês</label><input id="mes" type="month" value="' + mes + '" data-acao="mudar-mes"></div>' +
+      '<div class="kpis">' + kpi('Perda evitada', brl(m.perdaEvitada), mens ? (Math.round(mult * 10) / 10).toString().replace('.', ',') + ' vez(es) a mensalidade de ' + brl(mens) : '', 'escuro') + kpi('Entregas fechadas', m.entregas, 'no mês') + kpi('Com problema', pct + '%', m.comDivergencia + ' de ' + m.entregas, pct > 50 ? 'alerta' : '') + kpi('Tempo por item', m.minPorItem == null ? '—' : String(m.minPorItem).replace('.', ',') + ' min', lento == null ? 'informe o tempo do papel abaixo' : lento > 20 ? lento + '% mais lento que o papel' : lento <= 0 ? 'mais rápido que o papel' : lento + '% mais lento que o papel', lento != null && lento > 20 ? 'alerta' : '') + '</div>' +
+      '<div class="grid2"><section class="painel"><h3>De onde vem a perda</h3>' + (tot ? '<div class="pilha">' + seg(vf, 'bad') + seg(va, 'warn') + seg(vp, 'ink') + '</div><div class="leg">' + leg('bad', 'Faltou na entrega', vf) + leg('warn', 'Chegou estragado', va) + leg('ink', 'Preço acima do pedido', vp) + '</div>' : '<p class="mudo">Sem perdas neste mês.</p>') + '</section>' +
+      '<section class="painel"><h3>Perda por dia</h3>' + (dias.length ? '<div class="colunas">' + dias.map((d) => '<div><span class="val">' + (dia[d] ? Math.round(dia[d]) : '') + '</span><i style="height:' + Math.max(dia[d] ? 6 : 2, dia[d] / maxd * 100) + '%"></i><em>' + d.slice(8) + '</em></div>').join('') + '</div>' : '<p class="mudo">Nenhuma entrega fechada neste mês.</p>') + '</section></div>' +
+      '<div class="grid2"><section class="painel"><h3>Fornecedores que mais erram</h3>' + listaFornecedores(m.fornecedores) + '</section>' +
+      '<section class="painel"><h3>O app se paga?</h3><p class="mudo">Metas do plano de teste. Mude os valores para simular.</p><label for="mens">Mensalidade (R$)</label><input id="mens" type="number" inputmode="decimal" value="' + mens + '" data-acao="cfg-mens">' +
+      (mens ? '<p style="margin:10px 0 0">A perda evitada é <b>' + (Math.round(mult * 10) / 10).toString().replace('.', ',') + ' vez(es)</b> a mensalidade. ' + (mult >= 3 ? chip('acima do mínimo de 3x', 'ok') : chip('abaixo de 3x', 'bad')) + '</p>' : '') +
+      '<label for="papel">Minutos por item no papel</label><input id="papel" type="number" inputmode="decimal" step="any" placeholder="ex.: 1,2" value="' + esc(cfg().papelMinItem) + '" data-acao="cfg-papel">' +
+      (lento == null ? '' : '<p style="margin:10px 0 0">' + (lento > 20 ? chip(lento + '% mais lento: passou do limite de 20%', 'bad') : chip(lento <= 0 ? 'mais rápido que o papel' : lento + '% mais lento: dentro do limite', 'ok')) + '</p>') +
+      (avulsos ? '<p class="mudo" style="margin:12px 0 0">Problemas anotados no caderno neste mês: <b>' + brl(avulsos) + '</b></p>' : '') + '</section></div>' +
+      '<div class="linha sem-imp" style="margin-top:6px;max-width:520px"><button class="btn sec" data-acao="csv-mes" data-mes="' + mes + '">Baixar planilha (CSV)</button><button class="btn sec" data-acao="imprimir">Imprimir</button></div>');
   };
 
   // ---------- caderno de problemas ----------

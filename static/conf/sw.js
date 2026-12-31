@@ -1,5 +1,5 @@
 /* Deixa o app abrir sem internet (depósito). Guarda só os arquivos do próprio app. */
-const V = 'conf-v3';
+const V = 'conf-v4';
 const ARQUIVOS = ['/', '/static/conf/app.js', '/static/conf/nucleo.js', '/static/conf/style.css', '/static/conf/icon.svg',
   '/static/conf/exemplo-nfe.xml', '/static/conf/exemplo-pedido.txt', '/manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
