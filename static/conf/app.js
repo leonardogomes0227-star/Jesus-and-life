@@ -129,7 +129,13 @@
     pares: rec.itens.filter((i) => i.ped).map((i) => ({ ped: i.ped, nota: i, como: i.ped.como })),
     soPedido: rec.soPedido, soNota: rec.itens.filter((i) => i.extra),
   });
-  const resumoDe = (rec) => N.resumo(rec, N.hojeISO(), cfg().curtaDias);
+  const resumoDe = (rec) => {
+    const s = N.resumo(rec, N.hojeISO(), cfg().curtaDias);
+    s.pd = (rec.livre || (!rec.soPedido.length && !rec.itens.some((i) => i.ped || i.extra))) ? [] : divergenciasPedido(rec).filter((d) => d.tipo !== 'preco');
+    s.pd.forEach((d) => { s.perdaEvitada = Math.round((s.perdaEvitada + d.valor) * 100) / 100; });
+    if (s.pd.length) s.comDivergencia = true;
+    return s;
+  };
 
   // ---------- câmera (só onde o navegador sabe ler código de barras) ----------
   const temCamera = () => 'BarcodeDetector' in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
@@ -363,6 +369,7 @@
     s.faltas.forEach((f) => L.push(['Faltou ' + qtdTxt(f.qtd) + ' · ' + f.it.desc, brl(f.valor), 'bad']));
     s.avarias.forEach((f) => L.push(['Estragado ' + f.qtd + ' · ' + f.it.desc, f.valor ? brl(f.valor) : '', 'bad']));
     s.precos.forEach((f) => L.push(['Preço acima · ' + f.it.desc, brl(f.valor), 'bad']));
+    s.pd.forEach((d) => L.push([N.textoPedidoDiv(d), d.valor ? brl(d.valor) : '', 'bad']));
     s.sobras.forEach((f) => L.push(['Sobrou ' + qtdTxt(f.qtd) + ' · ' + f.it.desc, '', 'warn']));
     s.validades.forEach((v) => L.push([(v.classe === 'vencido' ? 'VENCIDO' : v.dias === 0 ? 'Vence hoje' : v.dias === 1 ? 'Vence amanhã' : 'Vence em ' + v.dias + ' dias') + ' · ' + v.it.desc, '', v.classe === 'vencido' ? 'bad' : 'warn']));
     const tk = ticket({ forn: rec.fornecedor, sub: (rec.numero ? 'Nota ' + rec.numero : 'Sem número') + (rec.emissao ? ' · ' + dataBR(rec.emissao) : ''), chave: rec.chave || rec.numero || rec.id, linhas: L, rotuloTotal: rec.livre ? 'Estragados' : s.comDivergencia ? 'A cobrar do fornecedor' : 'Diferença', total: rec.livre ? s.avarias.reduce((t, x) => t + x.qtd, 0) + ' un' : brl(s.perdaEvitada), tipo: (s.comDivergencia || s.validades.length) ? 'ruim' : 'bom', veredito: s.comDivergencia ? (rec.livre ? 'Com alerta' : 'Com divergência') : s.validades.length ? 'Atenção: validade' : 'Conferido' });
