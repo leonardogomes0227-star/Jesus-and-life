@@ -81,3 +81,12 @@ Ainda **não** faz: fluxo de caixa, impostos, projeções nem assistente. Isso v
 - **Leitor:** avisa quando há linhas que parecem vendas mas não foram lidas.
 - **Apresentação:** perguntas e riscos, ilustração do fluxo de caixa (não é cálculo real), versão para imprimir (botão "Imprimir / PDF") e `/roteiro` com o roteiro de 5 minutos.
 - **Arquivos de teste:** `python scripts/gerar_relatorio_teste.py` (precisa do `reportlab`) gera dezembro e novembro em `static/`.
+
+
+## Ferramentas do app de conferência (`/`)
+
+Entrega por XML + pedido (PDF, TXT ou CSV) ou conferência sem nota; contagem por unidade ou caixa; foto, validade e condições da entrega; ticket com total a cobrar (inclui divergências do pedido); mensagem editável por WhatsApp/e-mail; cobranças; validade com ronda da prateleira e sugestão de promoção; histórico com busca; fornecedores; produtos; relatório por fornecedor e produto; plano de teste de 90 dias.
+
+Os dados ficam em `localStorage` (sem banco). Para vários aparelhos verem os mesmos dados é preciso um banco online com login: não existe ainda.
+
+Testes: `python -m pytest -q` e `node --test tests/nucleo.test.mjs`.

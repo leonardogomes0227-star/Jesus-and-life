@@ -14,7 +14,7 @@
   const vazio = () => ({ versao: 1, recebimentos: [], liga: {}, casam: {}, puxados: {}, problemas: [], testes: {}, fornecedores: {}, produtos: {}, estoque: [], plano: { inicio: '', feitos: {}, contactados: 0, aceitaram: 0, concorrente: '' }, config: { mensalidade: 99, curtaDias: 30, papelMinItem: '', loja: '', conferente: '' } });
   let S = carregar();
   function carregar() {
-    try { const t = localStorage.getItem(CHAVE); if (t) return (() => { const d = JSON.parse(t), r = Object.assign(vazio(), d); r.config = Object.assign(vazio().config, d.config || {}); r.plano = Object.assign(vazio().plano, d.plano || {}); return r; })(); } catch (e) { /* segue vazio */ }
+    try { const t = localStorage.getItem(CHAVE); if (t) return (() => { const d = JSON.parse(t), r = Object.assign(vazio(), d); r.config = Object.assign(vazio().config, d.config || {}); r.plano = Object.assign(vazio().plano, d.plano || {}); return r; })(); } catch (e) { try { localStorage.setItem(CHAVE + '.corrompido', localStorage.getItem(CHAVE)); } catch (e2) { /* sem espaço */ } setTimeout(() => aviso('Os dados salvos estavam danificados. Guardei uma cópia à parte e comecei limpo.'), 600); }
     return vazio();
   }
   function salvar() {
@@ -103,7 +103,7 @@
     let nf = null, ped = null;
     if (xmlTxt.trim()) nf = N.lerNFe(xmlTxt);
     if (pedTxt.trim()) ped = N.lerEspelho(pedTxt);
-    if (!nf && (!ped || !ped.itens.length)) throw new Error('Carregue o XML da nota ou cole o pedido (código;descrição;quantidade;preço).');
+    if (!nf && (!ped || !ped.itens.length)) throw new Error('Não consegui ler produtos neste arquivo. Escolha o XML da nota (NF-e) ou um pedido em PDF com texto, TXT ou CSV (código;produto;quantidade;preço). Se o PDF for foto de papel, não dá para ler.');
     if (nf) {
       const ja = S.recebimentos.find((r) => r.chave && r.chave === nf.chave);
       if (ja) return { existente: ja };
@@ -531,7 +531,7 @@
     let xml = '', ped = '', base = '';
     for (const f of Array.from(lista)) {
       const nome = f.name.toLowerCase(); base = base || f.name.replace(/\.[^.]+$/, '');
-      if (nome.endsWith('.pdf')) ped += (ped ? '\n' : '') + await lerPDF(f);
+      if (nome.endsWith('.pdf')) { let tp; try { tp = await lerPDF(f); } catch (e) { throw new Error(/sem texto|foto/i.test(e.message) ? e.message : 'Esse PDF está com defeito ou não abre. Baixe de novo ou use o XML/CSV.'); } ped += (ped ? '\n' : '') + tp; }
       else { const t = await lerArquivoTexto(f); if (/<\s*(nfeProc|NFe|infNFe)/i.test(t.slice(0, 4000))) xml = t; else ped += (ped ? '\n' : '') + t; }
     }
     return criarEntrega(xml, ped, base);

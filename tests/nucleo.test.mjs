@@ -125,3 +125,17 @@ test('texto do comprovante para WhatsApp', () => {
   assert.match(t, /Faltou: 3 x IOGURTE NATURAL 170G \(R\$ 6,30\)/);
   assert.match(t, /Motorista: Fulano/);
 });
+
+test('textoPedidoDiv descreve cada tipo de divergência do pedido', () => {
+  assert.match(N.textoPedidoDiv({ tipo: 'cortado', desc: 'PRESUNTO', pedido: 5 }), /Não veio.*5 x PRESUNTO/);
+  assert.match(N.textoPedidoDiv({ tipo: 'qtd-menos', desc: 'QUEIJO', pedido: 10, nota: 6 }), /menos.*pedido 10, nota 6/);
+  assert.match(N.textoPedidoDiv({ tipo: 'extra', desc: 'REQUEIJAO', nota: 12 }), /sem ter pedido.*12 x REQUEIJAO/);
+});
+
+test('textoComprovante inclui condições e esconde total zerado', () => {
+  const rec = { fornecedor: 'Forn', numero: '1', emissao: '2026-12-01', loja: 'Loja X', conferente: 'Ana' };
+  const s = { faltas: [], sobras: [], avarias: [], precos: [], validades: [], pd: [], condicoes: ['Lacre rompido'], condInfo: ['Temperatura medida: 9 °C'], perdaEvitada: 0 };
+  const t = N.textoComprovante(rec, s);
+  assert.match(t, /Loja: Loja X/); assert.match(t, /Lacre rompido/); assert.match(t, /Temperatura medida: 9 °C/); assert.match(t, /Conferido por: Ana/);
+  assert.doesNotMatch(t, /Total a reclamar/);
+});
