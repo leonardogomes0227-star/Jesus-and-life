@@ -344,8 +344,8 @@
     } else if (atual) {
       const m = UI.mult || 1, un = m > 1 ? 'caixas (cada uma com ' + m + ')' : atual.un === 'KG' ? 'kg' : 'unidades';
       corpo = '<div class="card"><div class="produto">' + esc(atual.desc) + '</div>' +
-        '<label for="q" style="margin-top:6px">Quantas ' + un + ' chegaram?</label><div class="step"><button type="button" class="btn sec" data-acao="menos" aria-label="menos">−</button><input id="q" class="gigante" type="number" inputmode="decimal" step="any" min="0" value="' + (atual.contado != null ? atual.contado / m : '') + '" placeholder="0"><button type="button" class="btn sec" data-acao="mais" aria-label="mais">+</button></div>' +
-        '<details class="extra"' + (atual.validade || atual.avaria ? ' open' : '') + '><summary>Tem validade ou produto estragado?</summary><label for="val">Validade (a mais curta)</label><input id="val" type="date" value="' + esc(atual.validade) + '"><label for="av">Quantos estragados ou quebrados?</label><input id="av" type="number" inputmode="numeric" min="0" value="' + (atual.avaria || 0) + '"></details></div>' +
+        '<label for="q" style="margin-top:6px">Quantas ' + un + ' chegaram?</label><div class="step"><button type="button" class="btn sec" data-acao="menos" aria-label="menos">−</button><input id="q" class="gigante" type="number" inputmode="decimal" step="any" min="0" value="' + (UI.qTmp != null ? UI.qTmp : atual.contado != null ? atual.contado / m : '') + '" placeholder="0"><button type="button" class="btn sec" data-acao="mais" aria-label="mais">+</button></div>' +
+        '<details class="extra"' + (atual.validade || atual.avaria || atual.porCaixa || atual.foto ? ' open' : '') + '><summary>Tem validade ou produto estragado?</summary><label for="val">Validade (a mais curta)</label><input id="val" type="date" value="' + esc(atual.validade) + '"><label for="av">Quantos estragados ou quebrados?</label><input id="av" type="number" inputmode="numeric" min="0" value="' + (atual.avaria || 0) + '"><label for="cx">Contou em caixas? Quantas unidades tem cada caixa (deixe vazio se contou unidades)</label><input id="cx" type="number" inputmode="numeric" min="1" value="' + (atual.porCaixa || '') + '" placeholder="ex.: 12"><label>Foto do estrago ou do problema (opcional)</label>' + (atual.foto ? '<img class="prev" src="' + atual.foto + '" alt="foto"><button type="button" class="btn sec pq" data-acao="foto-del">Tirar foto</button>' : '<input type="file" accept="image/*" capture="environment" data-acao="foto-item">') + '</details></div>' +
         '<button class="btn ok grande" data-acao="salvar-item" data-mult="' + m + '">Próximo ›</button>' +
         '<div class="links"><a href="#" data-acao="nao-chegou">Não chegou</a><a href="#" data-acao="pular">Pular</a><a href="#" data-acao="lista">Outro produto</a></div>';
     } else {
@@ -686,6 +686,7 @@
     pinta(topo('Mensagem ao fornecedor', '#/e/' + id + '/fechar') + '<p class="mudo">Confira e mude o que quiser antes de enviar.' + (num ? ' Vai para o WhatsApp salvo do fornecedor.' : ' Este fornecedor ainda não tem WhatsApp salvo: você escolhe o contato ao enviar. Salve o número em Fornecedores.') + '</p>' +
       '<textarea id="msg" style="min-height:300px;font-family:inherit;font-size:1rem" data-acao="msg-edit">' + esc(UI.msg.texto) + '</textarea>' +
       '<button class="btn ok grande" style="margin-top:12px" data-acao="msg-zap">' + ic('check') + 'Enviar pelo WhatsApp</button>' +
+      (rec.itens.some((i) => i.foto) ? '<p class="mudo" style="margin:12px 0 6px">' + rec.itens.filter((i) => i.foto).length + ' foto(s) anexada(s) nesta entrega.</p><div class="chips">' + rec.itens.filter((i) => i.foto).map((i) => '<img class="prev" style="width:84px;margin:0" src="' + i.foto + '" alt="">').join('') + '</div>' + (navigator.canShare ? '<button class="btn sec" style="margin-top:10px" data-acao="msg-fotos">Enviar texto com as fotos</button>' : '<p class="mudo">Para mandar as fotos, salve-as pela galeria. Este navegador não envia fotos junto com o texto.</p>') : '') +
       '<div class="linha" style="margin-top:8px"><button class="btn sec pq" data-acao="msg-copiar">Copiar texto</button><button class="btn sec pq" data-acao="msg-email">Por e-mail</button><button class="btn sec pq" data-acao="msg-reset">Refazer texto</button></div>' +
       '<p class="mudo" style="margin-top:12px">Depois de enviar, a cobrança fica marcada como "Já cobrei" em Cobranças.</p>');
   };
@@ -817,7 +818,7 @@
         S.liga[UI.desconhecido] = { chave: N.chaveItem(it), mult }; salvar(); marca('ligar'); return abrirItem(rec, it.id, mult);
       }
       if (a === 'salvar-item' || a === 'nao-chegou') {
-        const rec = recAtual(), it = rec.itens.find((i) => i.id === UI.itemId); const mult = Number(el.dataset.mult) || UI.mult || 1;
+        const rec = recAtual(), it = rec.itens.find((i) => i.id === UI.itemId); let mult = Number(el.dataset.mult) || UI.mult || 1; const cxv = $('#cx') ? Number($('#cx').value) : 0; if (a === 'salvar-item') { if (cxv > 1) { mult = cxv; it.porCaixa = cxv; } else { delete it.porCaixa; } }
         if (a === 'nao-chegou') { if (!confirm('Confirma que NADA deste item chegou?')) return; it.contado = 0; it.avaria = 0; marca('naochegou'); }
         else {
           const q = $('#q').value; if (q === '' || isNaN(Number(q)) || Number(q) < 0) return aviso('Conte e digite a quantidade. Pode ser zero.');
@@ -825,9 +826,16 @@
         }
         if (!rec.iniciadoEm) rec.iniciadoEm = Date.now();
         if (a === 'salvar-item') marca('contar');
-        salvar(); UI.itemId = null; UI.mult = 1; UI.modoLista = false;
+        salvar(); UI.itemId = null; UI.mult = 1; UI.modoLista = false; UI.qTmp = null;
         const d = it.contado - it.qtd; aviso(d === 0 ? '✓ Bateu: ' + it.desc : d < 0 ? 'Faltou ' + qtdTxt(-d) + ': ' + it.desc : 'Sobrou ' + qtdTxt(d) + ': ' + it.desc);
         return render();
+      }
+      if (a === 'foto-del') { const it = recAtual().itens.find((i) => i.id === UI.itemId); delete it.foto; salvar(); return render(); }
+      if (a === 'msg-fotos') {
+        const rec = achar(UI.msg.id), fs = [];
+        for (const it of rec.itens.filter((i) => i.foto)) { const b = await (await fetch(it.foto)).blob(); fs.push(new File([b], it.desc.replace(/\W+/g, '-').slice(0, 30) + '.jpg', { type: 'image/jpeg' })); }
+        try { await navigator.share({ files: fs, text: UI.msg.texto }); const c = cobranca(rec); if (c.estado === 'aberta') { c.estado = 'enviada'; salvar(); } } catch (e) { if (e.name !== 'AbortError') aviso('Seu aparelho não deixa enviar fotos por aqui. Use o texto e mande as fotos pela galeria.'); }
+        return;
       }
       if (a === 'fechar-entrega') {
         const rec = achar(location.hash.split('/')[2]); const s = resumoDe(rec); if (!s.podeFechar) return;
@@ -893,6 +901,10 @@
     if (a === 'anexar') {
       const rec = achar(location.hash.split('/')[2]), f = el.files[0]; if (!f) return;
       try { anexarNota(rec, await lerArquivoTexto(f)); aviso('Nota anexada e comparada.'); return render(); } catch (e) { aviso('Não deu: ' + e.message); return; }
+    }
+    if (a === 'foto-item') {
+      const f = el.files[0]; if (!f) return; const it = recAtual().itens.find((i) => i.id === UI.itemId);
+      try { UI.qTmp = $('#q') ? $('#q').value : null; const cxx = $('#cx') ? Number($('#cx').value) : 0; if (cxx > 1) it.porCaixa = cxx; it.foto = await reduzFoto(f, 900); salvar(); const v = $('#val') ? $('#val').value : ''; const av = $('#av') ? $('#av').value : ''; it.validade = v || it.validade; it.avaria = Number(av) || it.avaria || 0; salvar(); return render(); } catch (e) { return aviso('Não consegui ler a foto.'); }
     }
     if (a === 'hfiltro') { UI.h[el.dataset.k] = el.value; $('#hlista').innerHTML = listaHist(); return; }
     if (a === 'forn-campo') { const f = S.fornecedores[el.dataset.key]; f[el.dataset.campo] = el.value.trim(); salvar(); aviso('Salvo.'); return; }
