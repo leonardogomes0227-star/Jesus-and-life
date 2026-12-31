@@ -11,10 +11,10 @@
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   // ---------- armazenamento ----------
-  const vazio = () => ({ versao: 1, recebimentos: [], liga: {}, casam: {}, puxados: {}, problemas: [], testes: {}, config: { mensalidade: 99, curtaDias: 30, papelMinItem: '' } });
+  const vazio = () => ({ versao: 1, recebimentos: [], liga: {}, casam: {}, puxados: {}, problemas: [], testes: {}, fornecedores: {}, produtos: {}, plano: { inicio: '', feitos: {}, contactados: 0, aceitaram: 0, concorrente: '' }, config: { mensalidade: 99, curtaDias: 30, papelMinItem: '', loja: '', conferente: '' } });
   let S = carregar();
   function carregar() {
-    try { const t = localStorage.getItem(CHAVE); if (t) return Object.assign(vazio(), JSON.parse(t)); } catch (e) { /* segue vazio */ }
+    try { const t = localStorage.getItem(CHAVE); if (t) return (() => { const d = JSON.parse(t), r = Object.assign(vazio(), d); r.config = Object.assign(vazio().config, d.config || {}); r.plano = Object.assign(vazio().plano, d.plano || {}); return r; })(); } catch (e) { /* segue vazio */ }
     return vazio();
   }
   function salvar() {
@@ -63,10 +63,11 @@
   function navegacao() {
     const h = location.hash.replace(/^#\/?/, '').split('/')[0];
     const it = (href, ico, txt, ativo, cl) => '<a href="' + href + '" class="' + (ativo ? 'on ' : '') + (cl || '') + '"><b>' + ic(ico) + '</b><span>' + txt + '</span></a>';
+    const ent = ['', 'e', 'nova', 'livre'].includes(h), mais = ['dados', 'teste'].includes(h);
     return '<nav class="nav"><a class="brand" href="#/"><span class="logo">' + ic('check') + '</span><span><b>Conferência</b><small>Recebimento e validade</small></span></a>' +
-      '<a class="novo" href="#/nova">' + ic('truck') + '<span>Nova entrega</span></a><div class="menu">' +
-      it('#/', 'truck', 'Entregas', h === '' || h === 'e' || h === 'nova') + it('#/hoje', 'clock', 'Validade', h === 'hoje') + it('#/mes', 'chart', 'Relatório', h === 'mes') +
-      it('#/caderno', 'pen', 'Caderno', h === 'caderno', 'so-desk') + it('#/dados', 'gear', 'Mais', h === 'dados' || h === 'teste') + '</div>' +
+      '<a class="novo" href="#/nova">' + ic('truck') + '<span>Nova entrega</span></a><a class="novo2" href="#/livre">Conferir sem nota</a><div class="menu">' +
+      it('#/', 'truck', 'Entregas', ent) + it('#/historico', 'list', 'Histórico', h === 'historico') + it('#/hoje', 'clock', 'Validade', h === 'hoje') + it('#/mes', 'chart', 'Relatório', h === 'mes') +
+      it('#/fornecedores', 'box', 'Fornecedores', h === 'fornecedores' || h === 'f', 'so-desk') + it('#/produtos', 'scan', 'Produtos', h === 'produtos' || h === 'p', 'so-desk') + it('#/caderno', 'pen', 'Caderno', h === 'caderno', 'so-desk') + it('#/plano-teste', 'check', 'Plano de teste', h === 'plano-teste', 'so-desk') + it('#/dados', 'gear', 'Mais', mais) + '</div>' +
       '<p class="rodape-nav">Os dados ficam só neste aparelho. Faça a cópia de segurança em Mais.</p></nav>';
   }
   function pinta(html, rota) {
@@ -120,7 +121,8 @@
     }
     const rec = { id: uid(), criadoEm: Date.now(), fornecedor: (nf && nf.fornecedor) || fornecedorManual || 'Sem nome', cnpj, numero: nf ? nf.numero : '', chave: nf ? nf.chave : '', emissao: nf ? nf.emissao : '',
       semNota: !nf, itens, soPedido, estado: 'aberto', iniciadoEm: null, fechadoEm: null, fechadoEmISO: '', motorista: { nome: '', assinatura: '', foto: '' }, ignoradas: ped ? ped.ignoradas : [] };
-    S.recebimentos.unshift(rec); salvar();
+    rec.loja = cfg().loja; rec.conferente = cfg().conferente;
+    S.recebimentos.unshift(rec); registraForn(rec); if (nf) aprende(itens, true); salvar();
     return { rec };
   }
   const divergenciasPedido = (rec) => N.compararPedido({
@@ -159,7 +161,7 @@
     const hoje = N.hojeISO(), mes = hoje.slice(0, 7);
     if (!S.recebimentos.length) {
       return pinta('<section class="vazio"><div class="vz-txt"><span class="selo">Recebimento de mercadoria</span><h1>Nenhuma entrega passa sem ser conferida.</h1><p>Pedido e nota lado a lado. Cada produto contado com a mão. O que faltou, estragou ou vence cedo vira um aviso pronto para o fornecedor.</p>' +
-        '<a class="btn hi grande" href="#/nova">' + ic('truck') + 'Chegou uma entrega</a><button class="btn sec" data-acao="exemplo">' + ic('play') + 'Ver com um exemplo</button></div>' +
+        '<a class="btn hi grande" href="#/nova">' + ic('truck') + 'Chegou uma entrega</a><a class="btn sec" href="#/livre">Conferir sem nota</a><button class="btn sec" data-acao="exemplo">' + ic('play') + 'Ver com um exemplo</button></div>' +
         '<div class="vz-ticket">' + ticket({ forn: 'Distribuidora Exemplo', sub: 'Nota 1234 · exemplo', chave: '35261212345678000199', linhas: [['Faltou 3 · IOGURTE NATURAL', 'R$ 6,30', 'bad'], ['Faltou 6 · QUEIJO MUSSARELA KG', 'R$ 228,00', 'bad'], ['Estragado 2 · REFRIGERANTE 2L', 'R$ 16,80', 'bad'], ['Preço acima · LEITE CX12', 'R$ 17,40', 'bad']], rotuloTotal: 'A cobrar', total: 'R$ 268,50', tipo: 'ruim', veredito: 'Com divergência' }) + '</div></section>' +
         '<div class="tres"><div><b>1</b><h3>Compare</h3><p>A nota que chegou contra o pedido que você fez. Preço trocado, item cortado e quantidade a menos aparecem antes do caminhão ir embora.</p></div><div><b>2</b><h3>Conte</h3><p>Um produto por vez, com o produto na mão. Não existe botão "veio certo": quem não contou não termina.</p></div><div><b>3</b><h3>Cobre</h3><p>O resultado já sai em reais, com o texto pronto para mandar no WhatsApp para o fornecedor.</p></div></div>');
     }
@@ -172,7 +174,7 @@
       return '<a class="item" href="#/e/' + r.id + '"><div><div class="nome">' + esc(r.fornecedor) + '</div><div class="sub">' + (r.numero ? 'Nota ' + esc(r.numero) : 'Sem número') + ' · ' + r.itens.length + ' produtos' + (r.emissao ? ' · ' + dataBR(r.emissao) : '') + '</div></div>' + tag + '</a>';
     };
     pinta('<header class="topo"><h1>Entregas</h1><a class="novo-top" href="#/nova">+ Nova entrega</a></header>' +
-      '<a class="btn hi grande so-mob" href="#/nova">' + ic('truck') + 'Chegou uma entrega</a>' +
+      '<a class="btn hi grande so-mob" href="#/nova">' + ic('truck') + 'Chegou uma entrega</a><a class="btn sec so-mob" href="#/livre">Conferir sem nota</a>' +
       '<div class="kpis">' + kpi('Perda evitada em ' + nomeMes(mes), brl(m.perdaEvitada), 'o que foi cobrado ou não pago', 'escuro') + kpi('Entregas fechadas', m.entregas, 'neste mês') + kpi('Com problema', pct + '%', m.comDivergencia + ' de ' + m.entregas, pct > 50 ? 'alerta' : '') + kpi('Para puxar', puxar.length, 'vencidos ou perto de vencer', puxar.length ? 'alerta' : '') + '</div>' +
       '<div class="dash"><div>' +
       (abertas.length ? '<h2>Em andamento</h2><div class="card suave">' + abertas.map(linha).join('') + '</div>' : '') +
@@ -237,7 +239,7 @@
   async function carregarDemo() {
     S.recebimentos = S.recebimentos.filter((r) => !r.demo); S.problemas = S.problemas.filter((p) => !p.demo);
     const [x, p] = await Promise.all([fetch('/static/conf/exemplo-nfe.xml').then((r) => r.text()), fetch('/static/conf/exemplo-pedido.txt').then((r) => r.text())]);
-    const ja = S.recebimentos.find((r) => r.chave && r.chave === N.lerNFe(x).chave); if (ja) S.recebimentos = S.recebimentos.filter((r) => r !== ja);
+    const chv = N.lerNFe(x).chave; S.recebimentos = S.recebimentos.filter((r) => !(r.chave && r.chave === chv));
     const ex = criarEntrega(x, p, '').rec; ex.demo = true;
     const lista = [
       { forn: 'Laticínios Serra Azul', num: 8841, dias: 6, itens: [['IOGURTE MORANGO 170G', 'UN', 60, 2.15, 2.15, 60, 0, 5], ['LEITE UHT 1L', 'UN', 120, 4.39, 4.39, 114, 0, 90], ['QUEIJO PRATO FATIADO KG', 'KG', 12, 42.9, 42.9, 12, 1, 25], ['MANTEIGA 200G', 'UN', 24, 11.8, 11.8, 24, 0, 60], ['REQUEIJAO 200G', 'UN', 36, 5.9, 5.9, 36, 0, 40], ['CREME DE LEITE 200G', 'UN', 48, 3.2, 3.05, 48, 0, 120]] },
@@ -247,7 +249,7 @@
       { forn: 'Hortifruti Central', num: 912, dias: 1, itens: [['BANANA PRATA KG', 'KG', 40, 5.2, 5.2, 40, 0, 4], ['TOMATE KG', 'KG', 30, 7.9, 7.9, 30, 0, 5], ['ALFACE UN', 'UN', 24, 3.5, 3.5, 24, 0, 4]] },
       { forn: 'Mercearia Bom Preço', num: 2210, dias: 0, estado: 'aberto', itens: [['MACARRAO ESPAGUETE 500G', 'UN', 60, 3.4, 3.4, 60, 0, 300], ['MOLHO DE TOMATE 340G', 'UN', 72, 2.2, 2.2, 70, 0, 250], ['FARINHA DE TRIGO 1KG', 'UN', 40, 4.6, 4.6, null], ['SAL REFINADO 1KG', 'UN', 30, 2.1, 2.1, null], ['MILHO VERDE LATA 170G', 'UN', 48, 3.0, 3.0, null]] },
     ].map(mkRec);
-    S.recebimentos = S.recebimentos.filter((r) => r !== ex); S.recebimentos.unshift(ex, ...lista);
+    S.recebimentos = S.recebimentos.filter((r) => r !== ex); S.recebimentos.unshift(ex, ...lista); lista.forEach((r) => { registraForn(r); aprende(r.itens, true); });
     const hoje = N.hojeISO();
     const pr = (d, f, o, v, r) => ({ demo: true, data: addDias(hoje, -d), fornecedor: f, o_que: o, valor: v, resolveu: r });
     S.problemas.unshift(pr(7, 'Distribuidora Pantanal', 'Óleo veio 20 unidades a menos e ninguém viu na hora', 178, 'Crédito na próxima nota'), pr(5, 'Laticínios Serra Azul', 'Iogurte chegou com 3 dias para vencer', 129, 'Trocaram, mas demorou 2 semanas'), pr(3, 'Bebidas Rio Verde', 'Caixa de refrigerante amassada, 2 garrafas quebradas', 15.2, 'Motorista assinou a divergência'), pr(1, 'Hortifruti Central', 'Preço de tomate acima do combinado', 24, 'Não resolveu'));
@@ -257,26 +259,29 @@
 
   rotas.nova = function () {
     pinta(topo('Nova entrega', '#/') +
+      '<label class="drop" for="arqs"><b>' + ic('truck') + 'Escolher os arquivos</b><span>A nota (XML) e o pedido (PDF, texto ou planilha). Pode escolher os dois juntos, ou arrastar para cá.</span><input id="arqs" type="file" multiple accept=".xml,.pdf,.txt,.csv,text/*,application/pdf,application/xml" data-acao="arquivos"></label>' +
+      '<div id="erro"></div>' +
+      '<div class="ou"><span>ou</span></div>' +
+      '<a class="btn sec" href="#/livre">Conferir sem nota, lendo produto por produto</a>' +
+      '<details class="sim"><summary>Colar o texto da nota ou do pedido</summary><label for="xml">Texto do XML da nota</label><textarea id="xml"></textarea><label for="ped">Pedido (uma linha por produto: código;produto;quantidade;preço)</label><textarea id="ped"></textarea><label for="forn">Nome do fornecedor (se não tiver a nota)</label><input id="forn"><button class="btn hi" style="margin-top:12px" data-acao="criar">Criar e comparar ›</button></details>' +
       '<button class="btn sec" data-acao="exemplo">' + ic('play') + 'Usar um exemplo pronto</button>' +
-      '<h3>1. A nota do fornecedor</h3><input id="xmlf" type="file" accept=".xml,text/xml,application/xml"><p class="mudo" style="margin-top:6px">É o arquivo XML que o fornecedor manda por e-mail.</p>' +
-      '<details class="sim"><summary>Não tenho o arquivo</summary><label for="xml">Colar o texto do XML</label><textarea id="xml"></textarea><label for="forn">Ou só o nome do fornecedor</label><input id="forn" placeholder="Nome do fornecedor"></details>' +
-      '<h3>2. O pedido (se tiver)</h3><textarea id="ped" placeholder="Cole aqui o pedido, uma linha por produto:&#10;código;produto;quantidade;preço"></textarea>' +
-      '<div id="erro"></div><button class="btn hi grande" data-acao="criar" style="margin-top:14px">Criar e comparar ›</button>');
+      '<p class="mudo">Arquivos de exemplo para testar: <a href="/static/conf/exemplo-nfe.xml" download>nota (XML)</a> · <a href="/static/conf/exemplo-espelho.pdf" download>pedido (PDF)</a>.</p>');
   };
 
   const PASSO_TXT = ['Pedido e nota', 'Contar', 'Resultado'];
-  const passoBar = (n) => '<div class="passos">' + PASSO_TXT.map((t, i) => '<span class="' + (i + 1 === n ? 'on' : i + 1 < n ? 'feito' : '') + '"><i>' + (i + 1 < n ? '✓' : i + 1) + '</i>' + t + '</span>').join('') + '</div>';
+  const PASSO_LIVRE = ['Fornecedor', 'Ler produtos', 'Resultado'];
+  const passoBar = (n, livre) => '<div class="passos">' + (livre ? PASSO_LIVRE : PASSO_TXT).map((t, i) => '<span class="' + (i + 1 === n ? 'on' : i + 1 < n ? 'feito' : '') + '"><i>' + (i + 1 < n ? '✓' : i + 1) + '</i>' + t + '</span>').join('') + '</div>';
 
   rotas.entrega = function (id, aba) {
     const rec = achar(id);
     if (!rec) return pinta(topo('Entrega', '#/') + '<div class="aviso bad">Não achei essa entrega neste aparelho.</div>');
     const n = aba === 'comparar' ? 1 : aba === 'conferir' ? 2 : 3;
-    const cab = topo(rec.fornecedor, '#/') + (rec.numero ? '<div class="mudo" style="margin:-8px 0 8px">Nota ' + esc(rec.numero) + (rec.emissao ? ' · ' + dataBR(rec.emissao) : '') + '</div>' : '') + passoBar(n);
+    const cab = topo(rec.fornecedor, '#/') + (rec.numero ? '<div class="mudo" style="margin:-8px 0 8px">Nota ' + esc(rec.numero) + (rec.emissao ? ' · ' + dataBR(rec.emissao) : '') + '</div>' : '') + passoBar(n, rec.livre);
     if (aba === 'comparar') return rotas.comparar(rec, cab);
     if (aba === 'conferir') return rotas.conferir(rec, cab);
     if (aba === 'fechar') return rotas.fechar(rec, cab);
     if (aba === 'divergencia') return rotas.divergencia(rec, cab);
-    location.hash = '#/e/' + id + (rec.estado === 'fechado' ? '/fechar' : (rec.itens.some((i) => i.contado != null) ? '/conferir' : '/comparar'));
+    location.hash = '#/e/' + id + (rec.estado === 'fechado' ? '/fechar' : (rec.livre || rec.itens.some((i) => i.contado != null) ? '/conferir' : '/comparar'));
   };
 
   const TXT_DIV = {
@@ -313,6 +318,7 @@
   }
 
   rotas.conferir = function (rec, cab) {
+    if (rec.livre && rec.estado === 'aberto') return rotas.livre(rec, cab);
     if (rec.estado === 'fechado') return pinta(cab + '<div class="aviso ok">Esta entrega já foi terminada.</div><a class="btn hi grande" href="#/e/' + rec.id + '/fechar">Ver resultado ›</a>');
     const total = rec.itens.length, feitos = rec.itens.filter((i) => i.contado != null).length, pend = rec.itens.filter((i) => i.contado == null);
     if (!UI.modoLista && !UI.desconhecido && UI.itemId == null) {
@@ -353,15 +359,16 @@
       return pinta(cab + '<div class="aviso"><b>Faltam ' + s.pendentes.length + ' produto(s) para contar.</b> Só dá para terminar depois de contar todos.</div><a class="btn hi grande" href="#/e/' + rec.id + '/conferir">Continuar contando ›</a>');
     }
     const L = [];
+    if (rec.livre) rec.itens.forEach((i) => L.push(['Contado ' + qtdTxt(i.contado) + ' · ' + i.desc, '', '']));
     s.faltas.forEach((f) => L.push(['Faltou ' + qtdTxt(f.qtd) + ' · ' + f.it.desc, brl(f.valor), 'bad']));
-    s.avarias.forEach((f) => L.push(['Estragado ' + f.qtd + ' · ' + f.it.desc, brl(f.valor), 'bad']));
+    s.avarias.forEach((f) => L.push(['Estragado ' + f.qtd + ' · ' + f.it.desc, f.valor ? brl(f.valor) : '', 'bad']));
     s.precos.forEach((f) => L.push(['Preço acima · ' + f.it.desc, brl(f.valor), 'bad']));
     s.sobras.forEach((f) => L.push(['Sobrou ' + qtdTxt(f.qtd) + ' · ' + f.it.desc, '', 'warn']));
-    s.validades.forEach((v) => L.push([(v.classe === 'vencido' ? 'VENCIDO' : 'Vence em ' + v.dias + ' dia(s)') + ' · ' + v.it.desc, '', v.classe === 'vencido' ? 'bad' : 'warn']));
-    const tk = ticket({ forn: rec.fornecedor, sub: (rec.numero ? 'Nota ' + rec.numero : 'Sem número') + (rec.emissao ? ' · ' + dataBR(rec.emissao) : ''), chave: rec.chave || rec.numero || rec.id, linhas: L, rotuloTotal: s.comDivergencia ? 'A cobrar do fornecedor' : 'Diferença', total: brl(s.perdaEvitada), tipo: s.comDivergencia ? 'ruim' : 'bom', veredito: s.comDivergencia ? 'Com divergência' : 'Conferido' });
+    s.validades.forEach((v) => L.push([(v.classe === 'vencido' ? 'VENCIDO' : v.dias === 0 ? 'Vence hoje' : v.dias === 1 ? 'Vence amanhã' : 'Vence em ' + v.dias + ' dias') + ' · ' + v.it.desc, '', v.classe === 'vencido' ? 'bad' : 'warn']));
+    const tk = ticket({ forn: rec.fornecedor, sub: (rec.numero ? 'Nota ' + rec.numero : 'Sem número') + (rec.emissao ? ' · ' + dataBR(rec.emissao) : ''), chave: rec.chave || rec.numero || rec.id, linhas: L, rotuloTotal: rec.livre ? 'Estragados' : s.comDivergencia ? 'A cobrar do fornecedor' : 'Diferença', total: rec.livre ? s.avarias.reduce((t, x) => t + x.qtd, 0) + ' un' : brl(s.perdaEvitada), tipo: (s.comDivergencia || s.validades.length) ? 'ruim' : 'bom', veredito: s.comDivergencia ? (rec.livre ? 'Com alerta' : 'Com divergência') : s.validades.length ? 'Atenção: validade' : 'Conferido' });
     let ac;
-    if (rec.estado === 'aberto') ac = '<h3 style="margin-top:0">Tudo contado</h3><p class="mudo">Confira o ticket ao lado. Se estiver certo, termine a entrega.</p><button class="btn ' + (s.comDivergencia ? 'ruim' : 'ok') + ' grande" data-acao="fechar-entrega">Terminar entrega</button><a class="btn sec" href="#/e/' + rec.id + '/conferir">Corrigir uma contagem</a>';
-    else ac = '<h3 style="margin-top:0">Entrega terminada</h3>' + (s.comDivergencia ? '<button class="btn ok grande" data-acao="zap-rapido">' + ic('check') + 'Enviar aviso pelo WhatsApp</button><a class="btn sec" href="#/e/' + rec.id + '/divergencia">Adicionar foto e assinatura do motorista</a>' : '<p class="mudo">Nada a cobrar nesta entrega.</p>') +
+    if (rec.estado === 'aberto') ac = '<h3 style="margin-top:0">Tudo contado</h3><p class="mudo">Confira o ticket ao lado. Se estiver certo, termine a entrega.</p><button class="btn ' + (s.comDivergencia ? 'ruim' : 'ok') + ' grande" data-acao="fechar-entrega">Terminar entrega</button><a class="btn sec" href="#/e/' + rec.id + '/conferir">Corrigir uma contagem</a>' + ((rec.livre || rec.semNota) ? '<label class="btn sec arq">Comparar com a nota (XML)<input type="file" accept=".xml,text/xml" data-acao="anexar" hidden></label>' : '');
+    else ac = '<h3 style="margin-top:0">Entrega terminada</h3>' + ((s.comDivergencia || s.validades.length) ? '<button class="btn ok grande" data-acao="zap-rapido">' + ic('check') + 'Enviar aviso pelo WhatsApp</button><a class="btn sec" href="#/e/' + rec.id + '/divergencia">Adicionar foto e assinatura do motorista</a>' : '<p class="mudo">Nada a cobrar nesta entrega.</p>') +
       '<a class="btn ' + (s.comDivergencia ? 'sec' : 'hi grande') + '" href="#/">Voltar ao início</a><div class="links"><a href="#" data-acao="reabrir">Reabrir para corrigir</a><a href="#" data-acao="apagar-entrega">Apagar</a></div>';
     pinta(cab + '<div class="duas inv"><div class="tkw">' + tk + '</div><aside class="acoes card">' + ac + '</aside></div>');
   };
@@ -466,13 +473,191 @@
 
   // ---------- dados / cópia de segurança ----------
   rotas.dados = function () {
-    pinta(topo('Mais') + '<div class="card suave"><a class="item" href="#/caderno"><div class="nome">Caderno de problemas</div><em class="seta">›</em></a><a class="item" href="#/teste"><div class="nome">Guia de teste (todas as funções)</div><em class="seta">›</em></a><a class="item" href="/plano" target="_blank"><div class="nome">Plano de teste e fichas para imprimir</div><em class="seta">›</em></a><a class="item" href="/mercado"><div class="nome">Inteligência do mercado</div><em class="seta">›</em></a></div><h2>Dados e cópia de segurança</h2>' +
+    pinta(topo('Mais') + '<div class="card suave"><a class="item" href="#/fornecedores"><div class="nome">Fornecedores</div><em class="seta">›</em></a><a class="item" href="#/produtos"><div class="nome">Produtos</div><em class="seta">›</em></a><a class="item" href="#/caderno"><div class="nome">Caderno de problemas</div><em class="seta">›</em></a><a class="item" href="#/plano-teste"><div class="nome">Plano de teste de 90 dias</div><em class="seta">›</em></a><a class="item" href="#/teste"><div class="nome">Guia de teste (todas as funções)</div><em class="seta">›</em></a><a class="item" href="/plano" target="_blank"><div class="nome">Plano de teste e fichas para imprimir</div><em class="seta">›</em></a><a class="item" href="/mercado"><div class="nome">Inteligência do mercado</div><em class="seta">›</em></a></div><h2>Minha loja</h2><div class="card suave"><label for="cl" style="margin-top:0">Nome da loja</label><input id="cl" value="' + esc(cfg().loja) + '" data-acao="cfg-loja" autocomplete="off"><label for="cc">Quem confere (aparece no aviso)</label><input id="cc" value="' + esc(cfg().conferente) + '" data-acao="cfg-conf" autocomplete="off"></div><h2>Dados e cópia de segurança</h2>' +
       '<div class="aviso"><b>Tudo fica só neste aparelho.</b> Não há servidor nem banco de dados. Se limpar os dados do navegador ou trocar de celular, perde tudo. Baixe a cópia de segurança com frequência.</div>' +
       '<button class="btn" data-acao="exportar">Baixar cópia de segurança</button>' +
       '<label for="imp">Restaurar uma cópia</label><input id="imp" type="file" accept="application/json,.json" data-acao="importar">' +
       '<h2>Testar sem dados reais</h2><p class="mudo">Tudo aqui é inventado. Enche o relatório e a lista de validade para você ver.</p><button class="btn hi" data-acao="demo">' + ic('play') + 'Carregar demonstração completa</button><button class="btn sec" data-acao="tirar-demo">Remover só a demonstração</button><button class="btn sec" data-acao="exemplo">Criar só uma entrega de exemplo</button><p class="mudo"><a href="/static/conf/exemplo-nfe.xml" download>exemplo-nfe.xml</a> · <a href="/static/conf/exemplo-pedido.txt" download>exemplo-pedido.txt</a> (para testar Nova entrega) · <a href="#/teste">Guia de teste</a></p>' +
       '<h2>Apagar tudo</h2><button class="btn ruim" data-acao="apagar">Apagar todos os dados deste aparelho</button>' +
       '<p class="mudo">' + S.recebimentos.length + ' entrega(s), ' + S.problemas.length + ' problema(s) anotado(s). <a href="/plano" target="_blank">Plano de teste e fichas</a> · <a href="/mercado">Inteligência do mercado</a></p>');
+  };
+
+  // ---------- cadastros (fornecedores e produtos) ----------
+  const fornKey = (cnpj, nome) => cnpj || N.normalizar(nome) || 'sem-nome';
+  function registraForn(rec) {
+    const k = fornKey(rec.cnpj, rec.fornecedor); rec.fornId = k;
+    const f = S.fornecedores[k] = S.fornecedores[k] || { id: k, nome: rec.fornecedor, cnpj: rec.cnpj || '', whats: '', obs: '' };
+    if (!f.cnpj && rec.cnpj) f.cnpj = rec.cnpj;
+    return f;
+  }
+  const sincForn = () => S.recebimentos.forEach((r) => registraForn(r));
+  function aprende(itens, fonte) {
+    itens.forEach((i) => {
+      if (!i.ean) return;
+      const p = S.produtos[i.ean] = S.produtos[i.ean] || { ean: i.ean, cod: i.cod || '', nome: i.desc, un: i.un || 'UN', preco: 0, vezes: 0, ultima: '' };
+      if (!p.nome) p.nome = i.desc;
+      if (i.preco) p.preco = i.preco;
+      if (i.validade) p.ultima = i.validade;
+      if (fonte) p.vezes++;
+    });
+  }
+  const zapNumero = (rec) => { const f = S.fornecedores[rec.fornId || fornKey(rec.cnpj, rec.fornecedor)]; const n = ((f && f.whats) || '').replace(/\D/g, ''); return n ? (n.length <= 11 ? '55' + n : n) : ''; };
+
+  // ---------- leitura de arquivos (XML, PDF de texto, texto, CSV) ----------
+  function carregaPDFJS() {
+    if (window.pdfjsLib) return Promise.resolve();
+    return new Promise((ok, no) => {
+      const s = document.createElement('script'); s.src = '/static/conf/pdf.min.js';
+      s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/static/conf/pdf.worker.min.js'; ok(); };
+      s.onerror = () => no(new Error('Não consegui abrir o leitor de PDF. Tente de novo com internet, ou cole o texto do pedido.'));
+      document.head.appendChild(s);
+    });
+  }
+  async function lerPDF(arq) {
+    await carregaPDFJS();
+    const pdf = await window.pdfjsLib.getDocument({ data: await arq.arrayBuffer() }).promise, linhas = [];
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const tc = await (await pdf.getPage(p)).getTextContent(), rows = {};
+      tc.items.forEach((it) => { if (!it.str.trim()) return; const y = Math.round(it.transform[5] / 3); (rows[y] = rows[y] || []).push(it); });
+      Object.keys(rows).map(Number).sort((a, b) => b - a).forEach((y) => linhas.push(rows[y].sort((a, b) => a.transform[4] - b.transform[4]).map((i) => i.str.trim()).join('\t')));
+    }
+    const txt = linhas.join('\n');
+    if (!txt.trim()) throw new Error('Este PDF parece ser uma foto (sem texto). Peça o pedido em PDF de texto, ou cole o texto.');
+    return txt;
+  }
+  async function processaArquivos(lista) {
+    let xml = '', ped = '', base = '';
+    for (const f of Array.from(lista)) {
+      const nome = f.name.toLowerCase(); base = base || f.name.replace(/\.[^.]+$/, '');
+      if (nome.endsWith('.pdf')) ped += (ped ? '\n' : '') + await lerPDF(f);
+      else { const t = await lerArquivoTexto(f); if (/<\s*(nfeProc|NFe|infNFe)/i.test(t.slice(0, 4000))) xml = t; else ped += (ped ? '\n' : '') + t; }
+    }
+    return criarEntrega(xml, ped, base);
+  }
+
+  // ---------- conferir sem nota ----------
+  rotas.livreInicio = function () {
+    sincForn();
+    pinta(topo('Conferir sem nota', '#/') + '<p class="mudo">Você vai lendo ou digitando os produtos que chegam, um por um. O app lembra o nome de cada código para a próxima vez.</p>' +
+      '<label for="lf" style="margin-top:0">De qual fornecedor?</label><input id="lf" list="lforn" placeholder="Nome do fornecedor" autocomplete="off"><datalist id="lforn">' + Object.values(S.fornecedores).map((f) => '<option value="' + esc(f.nome) + '">').join('') + '</datalist>' +
+      '<button class="btn hi grande" data-acao="livre-iniciar" style="margin-top:16px">Começar a ler produtos ›</button>');
+  };
+  rotas.livre = function (rec, cab) {
+    const cur = UI.livre;
+    const feitos = rec.itens.filter((i) => i.contado != null);
+    let corpo;
+    if (cur) {
+      const it = cur.id ? rec.itens.find((i) => i.id === cur.id) : null, nome = it ? it.desc : cur.nome;
+      corpo = '<div class="card">' + (cur.ean ? '<div class="mudo">Código ' + esc(cur.ean) + '</div>' : '') +
+        (nome ? '<div class="produto">' + esc(nome) + '</div>' : '<label for="ln" style="margin-top:0">Nome do produto (só desta primeira vez)</label><input id="ln" placeholder="Ex.: Iogurte natural 170g" autocomplete="off">') +
+        '<label for="q">Quantas chegaram?</label><div class="step"><button type="button" class="btn sec" data-acao="menos" aria-label="menos">−</button><input id="q" class="gigante" type="number" inputmode="decimal" step="any" min="0" value="' + (it ? it.contado : '') + '" placeholder="0"><button type="button" class="btn sec" data-acao="mais" aria-label="mais">+</button></div>' +
+        '<details class="extra"' + (it && (it.validade || it.avaria) ? ' open' : '') + '><summary>Tem validade ou produto estragado?</summary><label for="val">Validade (a mais curta)</label><input id="val" type="date" value="' + esc(it ? it.validade : (cur.ean && S.produtos[cur.ean] ? '' : '')) + '"><label for="av">Quantos estragados ou quebrados?</label><input id="av" type="number" inputmode="numeric" min="0" value="' + (it ? it.avaria || 0 : 0) + '"></details></div>' +
+        '<button class="btn ok grande" data-acao="livre-salvar">Salvar e próximo ›</button><div class="links"><a href="#" data-acao="livre-cancelar">Cancelar</a>' + (it ? '<a href="#" data-acao="livre-del">Tirar da lista</a>' : '') + '</div>';
+    } else {
+      corpo = '<div class="card"><label for="cod" style="margin-top:0">Leia o código de barras do produto (ou digite)</label><div class="linha"><input id="cod" inputmode="numeric" placeholder="código do produto" autocomplete="off">' + botaoCamera('cod') + '</div><button class="btn hi" style="margin-top:12px" data-acao="livre-buscar">Adicionar produto ›</button><a href="#" class="mudo" data-acao="livre-semcodigo">Produto sem código? Digitar o nome</a></div>' +
+        (rec.demo ? '' : '') +
+        '<h3>Já conferidos (' + feitos.length + ')</h3>' + (feitos.length ? '<div class="card suave">' + feitos.map((i) => '<a class="item" href="#" data-acao="livre-editar" data-item="' + i.id + '"><div><div class="nome">' + esc(i.desc) + '</div><div class="sub">' + qtdTxt(i.contado) + (i.un === 'KG' ? ' kg' : ' un') + (i.validade ? ' · vence ' + dataBR(i.validade) : '') + (i.avaria ? ' · ' + i.avaria + ' estragado(s)' : '') + '</div></div><em class="seta">›</em></a>').join('') + '</div><a class="btn ok grande" href="#/e/' + rec.id + '/fechar">Terminar e ver resultado ›</a>' : '<p class="mudo">Nenhum produto ainda. Leia o primeiro código acima.</p>');
+    }
+    pinta(cab + corpo, { depois: () => { const c = $('#ln') || $('#q') || $('#cod'); if (c) setTimeout(() => c.focus(), 50); } });
+  };
+  function anexarNota(rec, xml) {
+    const nf = N.lerNFe(xml), livres = rec.itens.slice();
+    const asPed = livres.map((i, k) => ({ cod: i.ean || i.cod || '', desc: i.desc, qtd: i.contado || 0, preco: 0, _k: k }));
+    const c = N.casar(asPed, nf.itens, S.casam[nf.cnpj] || {});
+    const itens = nf.itens.map((n, k) => { const par = c.pares.find((p) => p.nota === n), l = par ? livres[par.ped._k] : null;
+      return { id: k + 1, cod: n.cod, ean: n.ean, desc: n.desc, un: n.un, qtd: n.qtd, preco: n.preco, ped: null, extra: false, contado: l ? l.contado : 0, avaria: l ? l.avaria : 0, validade: l ? l.validade : (n.validadeNota || ''), obs: '' }; });
+    c.soPedido.forEach((p) => { const l = livres[p._k]; itens.push({ id: itens.length + 1, cod: '', ean: l.ean, desc: l.desc, un: l.un, qtd: 0, preco: 0, ped: null, extra: true, contado: l.contado, avaria: l.avaria, validade: l.validade, obs: '' }); });
+    Object.assign(rec, { itens, semNota: false, livre: false, cnpj: nf.cnpj, numero: nf.numero, chave: nf.chave, emissao: nf.emissao });
+    if (nf.fornecedor) rec.fornecedor = nf.fornecedor;
+    registraForn(rec); aprende(itens, true); salvar();
+  }
+
+  // ---------- histórico ----------
+  const mesAnterior = () => { const [a, m] = N.hojeISO().slice(0, 7).split('-').map(Number), d = new Date(a, m - 2, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+  function dataRec(r) { return r.fechadoEmISO || r.emissao || new Date(r.criadoEm).toISOString().slice(0, 10); }
+  function listaHist() {
+    const h = UI.h = UI.h || { q: '', forn: '', st: '', per: 'tudo' }, q = N.normalizar(h.q), atual = N.hojeISO().slice(0, 7);
+    const arr = S.recebimentos.filter((r) => {
+      if (h.forn && fornKey(r.cnpj, r.fornecedor) !== h.forn) return false;
+      const mes = dataRec(r).slice(0, 7); if (h.per === 'mes' && mes !== atual) return false; if (h.per === 'ant' && mes !== mesAnterior()) return false;
+      const s = r.estado === 'fechado' ? resumoDe(r) : null;
+      if (h.st === 'aberto' && r.estado !== 'aberto') return false; if (h.st === 'problema' && !(s && s.comDivergencia)) return false; if (h.st === 'ok' && !(s && !s.comDivergencia)) return false;
+      if (q && !N.normalizar([r.fornecedor, r.numero, r.itens.map((i) => i.desc).join(' ')].join(' ')).includes(q)) return false;
+      return true;
+    }).sort((a, b) => dataRec(b).localeCompare(dataRec(a)) || b.criadoEm - a.criadoEm);
+    const tot = arr.reduce((t, r) => t + (r.estado === 'fechado' ? resumoDe(r).perdaEvitada : 0), 0);
+    return '<p class="mudo">' + arr.length + ' entrega(s) · perda evitada ' + brl(tot) + '</p>' + (arr.length ? '<div class="card suave">' + arr.map((r) => {
+      const s = r.estado === 'fechado' ? resumoDe(r) : null, feitos = r.itens.filter((i) => i.contado != null).length;
+      return '<a class="item" href="#/e/' + r.id + '"><div><div class="nome">' + esc(r.fornecedor) + '</div><div class="sub">' + dataBR(dataRec(r)) + ' · ' + (r.numero ? 'Nota ' + esc(r.numero) + ' · ' : '') + r.itens.length + ' produtos' + (r.livre ? ' · sem nota' : '') + '</div></div>' +
+        (s ? (s.comDivergencia ? chip('problema · ' + brl(s.perdaEvitada), 'bad') : chip('tudo certo', 'ok')) : chip(feitos + ' de ' + r.itens.length, 'warn')) + '</a>'; }).join('') + '</div>' : '<div class="aviso">Nenhuma entrega com esses filtros.</div>');
+  }
+  rotas.historico = function () {
+    sincForn(); const h = UI.h = UI.h || { q: '', forn: '', st: '', per: 'tudo' };
+    const op = (v, t, sel) => '<option value="' + esc(v) + '"' + (sel === v ? ' selected' : '') + '>' + esc(t) + '</option>';
+    pinta(topo('Histórico') + '<div class="filtros"><input id="hq" type="search" placeholder="Buscar por fornecedor, nota ou produto" value="' + esc(h.q) + '" data-acao="hbusca">' +
+      '<select data-acao="hfiltro" data-k="forn">' + op('', 'Todos os fornecedores', h.forn) + Object.values(S.fornecedores).sort((a, b) => a.nome.localeCompare(b.nome)).map((f) => op(f.id, f.nome, h.forn)).join('') + '</select>' +
+      '<select data-acao="hfiltro" data-k="st">' + op('', 'Todas', h.st) + op('problema', 'Com problema', h.st) + op('ok', 'Tudo certo', h.st) + op('aberto', 'Em andamento', h.st) + '</select>' +
+      '<select data-acao="hfiltro" data-k="per">' + op('tudo', 'Todo o período', h.per) + op('mes', 'Este mês', h.per) + op('ant', 'Mês passado', h.per) + '</select></div><div id="hlista">' + listaHist() + '</div>');
+  };
+
+  // ---------- fornecedores ----------
+  function statsForn(key) {
+    const recs = S.recebimentos.filter((r) => fornKey(r.cnpj, r.fornecedor) === key), fech = recs.filter((r) => r.estado === 'fechado');
+    let val = 0, div = 0; fech.forEach((r) => { const s = resumoDe(r); val += s.perdaEvitada; if (s.comDivergencia) div++; });
+    return { recs, fech, entregas: recs.length, div, val: N.r2(val), pct: fech.length ? Math.round(div / fech.length * 100) : 0 };
+  }
+  rotas.fornecedores = function () {
+    sincForn(); const lista = Object.values(S.fornecedores).map((f) => Object.assign({ f }, statsForn(f.id))).sort((a, b) => b.val - a.val || a.f.nome.localeCompare(b.f.nome));
+    pinta(topo('Fornecedores') + '<p class="mudo">Criados sozinhos a partir das notas e das conferências. Guarde o WhatsApp para mandar o aviso direto.</p>' +
+      (lista.length ? '<div class="card suave">' + lista.map((x) => '<a class="item" href="#/f/' + encodeURIComponent(x.f.id) + '"><div><div class="nome">' + esc(x.f.nome) + '</div><div class="sub">' + x.entregas + ' entrega(s) · ' + (x.f.whats ? esc(x.f.whats) : 'sem WhatsApp') + '</div></div>' + (x.fech.length ? chip(x.pct + '% com problema', x.pct > 50 ? 'bad' : x.pct ? 'warn' : 'ok') : chip('sem dados', 'pend')) + '</a>').join('') + '</div>' : '<div class="aviso">Nenhum fornecedor ainda. Eles aparecem quando você cria a primeira entrega.</div>'));
+  };
+  rotas.forn = function (key) {
+    sincForn(); const f = S.fornecedores[key];
+    if (!f) return pinta(topo('Fornecedor', '#/fornecedores') + '<div class="aviso bad">Fornecedor não encontrado.</div>');
+    const st = statsForn(key), num = zapNumero({ fornId: key });
+    pinta(topo(f.nome, '#/fornecedores') + '<div class="kpis">' + kpi('Entregas', st.entregas, '') + kpi('Com problema', st.pct + '%', st.div + ' de ' + st.fech.length, st.pct > 50 ? 'alerta' : '') + kpi('Perda evitada', brl(st.val), 'somando as entregas', 'escuro') + '</div>' +
+      '<div class="grid2"><section class="painel"><h3>Dados</h3><label for="fn" style="margin-top:0">Nome</label><input id="fn" value="' + esc(f.nome) + '" data-acao="forn-campo" data-campo="nome" data-key="' + esc(key) + '"><label for="fw">WhatsApp (com DDD)</label><input id="fw" inputmode="tel" placeholder="67 99999-9999" value="' + esc(f.whats) + '" data-acao="forn-campo" data-campo="whats" data-key="' + esc(key) + '"><label for="fo">Observações</label><input id="fo" placeholder="vendedor, dia de entrega..." value="' + esc(f.obs) + '" data-acao="forn-campo" data-campo="obs" data-key="' + esc(key) + '">' + (f.cnpj ? '<p class="mudo" style="margin:10px 0 0">CNPJ ' + esc(f.cnpj) + '</p>' : '') + (num ? '<a class="btn ok" style="margin-top:12px" target="_blank" href="https://wa.me/' + num + '">Abrir conversa no WhatsApp</a>' : '') + '</section>' +
+      '<section class="painel"><h3>Entregas</h3>' + (st.recs.length ? st.recs.map((r) => '<a class="item" href="#/e/' + r.id + '"><div><div class="nome">' + dataBR(dataRec(r)) + (r.numero ? ' · Nota ' + esc(r.numero) : '') + '</div></div>' + (r.estado === 'fechado' ? (resumoDe(r).comDivergencia ? chip(brl(resumoDe(r).perdaEvitada), 'bad') : chip('tudo certo', 'ok')) : chip('em andamento', 'warn')) + '</a>').join('') : '<p class="mudo">Nenhuma entrega.</p>') + '</section></div>');
+  };
+
+  // ---------- produtos ----------
+  function listaProd() {
+    const q = N.normalizar(UI.pq || ''), arr = Object.values(S.produtos).filter((p) => !q || N.normalizar(p.nome + ' ' + p.ean).includes(q)).sort((a, b) => b.vezes - a.vezes || a.nome.localeCompare(b.nome));
+    return arr.length ? '<div class="card suave">' + arr.map((p) => '<a class="item" href="#/p/' + encodeURIComponent(p.ean) + '"><div><div class="nome">' + esc(p.nome) + '</div><div class="sub">' + esc(p.ean) + ' · recebido ' + p.vezes + 'x' + (p.preco ? ' · último preço ' + brl(p.preco) : '') + (p.ultima ? ' · última validade ' + dataBR(p.ultima) : '') + '</div></div><em class="seta">›</em></a>').join('') + '</div>' : '<div class="aviso">Nenhum produto cadastrado. Eles são aprendidos sozinhos: ao receber uma nota com código de barras ou ao ler um produto em "Conferir sem nota".</div>';
+  }
+  rotas.produtos = function () {
+    pinta(topo('Produtos') + '<input id="pq" type="search" placeholder="Buscar produto ou código" value="' + esc(UI.pq || '') + '" data-acao="pbusca" style="margin-bottom:14px"><div id="plista">' + listaProd() + '</div>' +
+      '<details class="sim"><summary>Cadastrar um produto agora</summary><label for="pe">Código de barras</label><input id="pe" inputmode="numeric"><label for="pn">Nome</label><input id="pn"><button class="btn hi" style="margin-top:12px" data-acao="prod-add">Cadastrar</button></details>');
+  };
+  rotas.prod = function (ean) {
+    const p = S.produtos[ean];
+    if (!p) return pinta(topo('Produto', '#/produtos') + '<div class="aviso bad">Produto não encontrado.</div>');
+    pinta(topo(p.nome, '#/produtos') + '<div class="card"><div class="mudo">Código ' + esc(p.ean) + ' · recebido ' + p.vezes + ' vez(es)' + (p.preco ? ' · último preço ' + brl(p.preco) : '') + '</div><label for="pnome">Nome</label><input id="pnome" value="' + esc(p.nome) + '" data-acao="prod-campo" data-campo="nome" data-ean="' + esc(ean) + '"><label for="pun">Unidade</label><select id="pun" data-acao="prod-campo" data-campo="un" data-ean="' + esc(ean) + '"><option' + (p.un === 'UN' ? ' selected' : '') + '>UN</option><option' + (p.un === 'KG' ? ' selected' : '') + '>KG</option><option' + (p.un === 'CX' ? ' selected' : '') + '>CX</option></select></div><button class="btn sec" data-acao="prod-del" data-ean="' + esc(ean) + '">Apagar do cadastro</button>');
+  };
+
+  // ---------- plano de teste (90 dias) ----------
+  const FASES = [
+    ['Dias 1 a 14: entender o problema', ['f1a', 'Anotar os problemas de recebimento no caderno por 14 dias'], ['f1b', 'Juntar 3 espelhos de pedido e comparar com os XML das mesmas compras'], ['f1c', 'Ver o que o sistema do mercado já faz de conferência'], ['f1d', 'Conversar com 5 mercados, 1 vendedor e 1 motorista']],
+    ['Dias 15 a 30: olhar a concorrência', ['f2a', 'Testar 1 ou 2 concorrentes (um de conferência, um de validade)'], ['f2b', 'Anotar onde cada um irrita']],
+    ['Dias 31 a 60: versão simples num mercado', ['f3a', 'Usar este app num mercado de verdade, com dados reais'], ['f3b', 'Cronometrar contra o papel (o app mede sozinho no Relatório)']],
+    ['Dias 61 a 90: sair do mercado de casa', ['f4a', 'Levar a 2 mercados de fora'], ['f4b', 'Cobrar: 30 dias grátis, depois o valor combinado']],
+  ];
+  rotas.plano90 = function () {
+    const pl = S.plano, hoje = N.hojeISO(), mes = hoje.slice(0, 7), m = N.relatorioMes(S.recebimentos, mes, hoje, cfg().curtaDias);
+    const dia = pl.inicio ? Math.max(1, N.diasAte(hoje, pl.inicio) + 1) : null; // dias desde o início
+    const mens = Number(cfg().mensalidade) || 0, mult = mens ? m.perdaEvitada / mens : null, papel = Number(cfg().papelMinItem), lento = papel && m.minPorItem != null ? Math.round((m.minPorItem / papel - 1) * 100) : null;
+    const crit = [
+      ['O celular não pode ser mais de 20% mais lento que o papel', lento == null ? ['pend', 'sem dados: informe o tempo do papel e feche entregas'] : lento > 20 ? ['bad', lento + '% mais lento: parar ou mudar'] : ['ok', lento <= 0 ? 'mais rápido que o papel' : lento + '% mais lento: dentro do limite']],
+      ['A perda evitada por mês deve ser pelo menos 3 vezes a mensalidade', mult == null ? ['pend', 'defina a mensalidade no Relatório'] : mult < 3 ? ['bad', (Math.round(mult * 10) / 10).toString().replace('.', ',') + ' vez(es): abaixo do mínimo'] : ['ok', (Math.round(mult * 10) / 10).toString().replace('.', ',') + ' vez(es): acima do mínimo']],
+      ['Pelo menos 1 de 5 mercados deve querer testar', pl.contactados >= 5 && !pl.aceitaram ? ['bad', 'nenhum dos 5 quis testar: parar ou mudar'] : pl.aceitaram ? ['ok', pl.aceitaram + ' mercado(s) aceitaram'] : ['pend', 'ainda conversando']],
+      ['Um concorrente não pode resolver isso barato', pl.concorrente === 'sim' ? ['bad', 'concorrente resolve por preço baixo: pensar de novo'] : pl.concorrente === 'nao' ? ['ok', 'nenhum resolve bem'] : ['pend', 'ainda não avaliado']],
+    ];
+    const ruins = crit.filter((c) => c[1][0] === 'bad').length, oks = crit.filter((c) => c[1][0] === 'ok').length;
+    const veredito = ruins ? ['ruim', 'Parar ou mudar a ideia', ruins + ' critério(s) de parada atingido(s).'] : oks === crit.length ? ['bom', 'Pode seguir', 'Todos os critérios estão dentro do limite.'] : ['pend', 'Ainda sem veredito', 'Faltam dados em ' + (crit.length - oks) + ' critério(s).'];
+    pinta(topo('Plano de teste de 90 dias') + '<div class="grid2"><section class="painel"><h3>Calendário</h3><label for="pi" style="margin-top:0">Data de início do teste</label><input id="pi" type="date" value="' + esc(pl.inicio) + '" data-acao="plano-campo" data-campo="inicio">' + (dia ? '<p style="margin:12px 0 0">Hoje é o <b>dia ' + dia + ' de 90</b>.</p><div class="barra"><i style="width:' + Math.min(100, Math.round(dia / 90 * 100)) + '%"></i></div>' : '<p class="mudo" style="margin-top:10px">Escolha a data em que o teste começou.</p>') + FASES.map((f) => '<h3>' + esc(f[0]) + '</h3>' + f.slice(1).map((t) => '<label class="chk"><input type="checkbox" data-acao="plano-check" data-k="' + t[0] + '"' + (pl.feitos[t[0]] ? ' checked' : '') + '><span>' + esc(t[1]) + '</span></label>').join('')).join('') + '</section>' +
+      '<section class="painel"><h3>Quando parar ou mudar</h3><div class="veredito ' + veredito[0] + '"><b>' + veredito[1] + '</b><span>' + veredito[2] + '</span></div>' + crit.map((c) => '<div class="crit"><span class="pt ' + (c[1][0] === 'ok' ? 'ok' : c[1][0] === 'bad' ? 'bad' : 'warn') + '"></span><div><b>' + esc(c[0]) + '</b><small>' + esc(c[1][1]) + '</small></div></div>').join('') +
+      '<h3>Suas anotações</h3><div class="linha"><div><label for="pc" style="margin-top:0">Mercados conversados</label><input id="pc" type="number" min="0" max="99" value="' + (pl.contactados || 0) + '" data-acao="plano-campo" data-campo="contactados"></div><div><label for="pa" style="margin-top:0">Quiseram testar</label><input id="pa" type="number" min="0" max="99" value="' + (pl.aceitaram || 0) + '" data-acao="plano-campo" data-campo="aceitaram"></div></div><label for="pk">Algum concorrente resolve barato?</label><select id="pk" data-acao="plano-campo" data-campo="concorrente"><option value="">Ainda não sei</option><option value="nao"' + (pl.concorrente === 'nao' ? ' selected' : '') + '>Não</option><option value="sim"' + (pl.concorrente === 'sim' ? ' selected' : '') + '>Sim</option></select>' +
+      '<p class="mudo" style="margin-top:14px"><a href="/plano" target="_blank">Fichas e roteiro de conversa para imprimir</a></p></section></div>');
   };
 
   // ---------- ações (um só ouvinte) ----------
@@ -504,12 +689,42 @@
         return irPara('#/e/' + r.rec.id + '/comparar');
       }
       if (a === 'abrir-item' || a === 'abrir-item-fecha') { const rec = recAtual() || achar(location.hash.split('/')[2]); UI.recId = rec.id; UI.itemId = Number(el.dataset.item); UI.mult = 1; UI.desconhecido = null; UI.modoLista = false; return irPara('#/e/' + rec.id + '/conferir'); }
+      if (a === 'livre-iniciar') {
+        const nome = $('#lf').value.trim(); if (!nome) return aviso('Escreva o nome do fornecedor.');
+        const rec = { id: uid(), criadoEm: Date.now(), fornecedor: nome, cnpj: '', numero: '', chave: '', emissao: N.hojeISO(), semNota: true, livre: true, itens: [], soPedido: [], estado: 'aberto', iniciadoEm: Date.now(), fechadoEm: null, fechadoEmISO: '', motorista: { nome: '', assinatura: '', foto: '' }, ignoradas: [], loja: cfg().loja, conferente: cfg().conferente };
+        const ex = Object.values(S.fornecedores).find((f) => N.normalizar(f.nome) === N.normalizar(nome)); if (ex) { rec.fornecedor = ex.nome; rec.cnpj = ex.cnpj; }
+        S.recebimentos.unshift(rec); registraForn(rec); salvar(); UI.livre = null; marca('livre'); return irPara('#/e/' + rec.id + '/conferir');
+      }
+      if (a === 'livre-buscar') {
+        const rec = achar(location.hash.split('/')[2]), cod = $('#cod').value.trim(); if (!cod) return aviso('Digite ou leia o código do produto.');
+        const ex = rec.itens.find((i) => i.ean === cod || i.cod === cod), pr = S.produtos[cod];
+        UI.livre = ex ? { id: ex.id, ean: cod } : { ean: cod, nome: pr ? pr.nome : '' }; return render();
+      }
+      if (a === 'livre-semcodigo') { UI.livre = { ean: '', nome: '' }; return render(); }
+      if (a === 'livre-cancelar') { UI.livre = null; return render(); }
+      if (a === 'livre-editar') { UI.livre = { id: Number(el.dataset.item) }; return render(); }
+      if (a === 'livre-del') { const rec = achar(location.hash.split('/')[2]); rec.itens = rec.itens.filter((i) => i.id !== UI.livre.id); salvar(); UI.livre = null; return render(); }
+      if (a === 'livre-salvar') {
+        const rec = achar(location.hash.split('/')[2]), cur = UI.livre, q = $('#q').value;
+        if (q === '' || isNaN(Number(q)) || Number(q) < 0) return aviso('Conte e digite a quantidade. Pode ser zero.');
+        let it = cur.id ? rec.itens.find((i) => i.id === cur.id) : null;
+        if (!it) { const nome = ($('#ln') ? $('#ln').value.trim() : cur.nome); if (!nome) return aviso('Escreva o nome do produto.'); it = { id: rec.itens.reduce((m, i) => Math.max(m, i.id), 0) + 1, cod: '', ean: cur.ean, desc: nome.toUpperCase(), un: 'UN', qtd: 0, preco: S.produtos[cur.ean] ? S.produtos[cur.ean].preco || 0 : 0, ped: null, extra: false, contado: null, avaria: 0, validade: '', obs: '' }; rec.itens.push(it); }
+        it.contado = Math.round(Number(q) * 1000) / 1000; it.qtd = it.contado; it.avaria = Math.max(0, Number($('#av').value) || 0); it.validade = $('#val').value || '';
+        if (it.ean) { aprende([it], true); S.produtos[it.ean].nome = it.desc; }
+        salvar(); marca('contar'); UI.livre = null; aviso('✓ ' + it.desc + ': ' + qtdTxt(it.contado)); return render();
+      }
+      if (a === 'prod-add') {
+        const e = $('#pe').value.trim(), n = $('#pn').value.trim(); if (!e || !n) return aviso('Preencha o código e o nome.');
+        S.produtos[e] = S.produtos[e] || { ean: e, cod: '', nome: n.toUpperCase(), un: 'UN', preco: 0, vezes: 0, ultima: '' }; salvar(); return render();
+      }
+      if (a === 'prod-del') { if (!confirm('Apagar este produto do cadastro?')) return; delete S.produtos[el.dataset.ean]; salvar(); return irPara('#/produtos'); }
       if (a === 'lista') { UI.itemId = null; UI.modoLista = true; return render(); }
       if (a === 'sair-lista') { UI.modoLista = false; UI.desconhecido = null; return render(); }
       if (a === 'pular') { (UI.pulou = UI.pulou || []).push(UI.itemId); UI.itemId = null; return render(); }
       if (a === 'mais' || a === 'menos') { const q = $('#q'); q.value = Math.max(0, (Number(q.value) || 0) + (a === 'mais' ? 1 : -1)); return; }
       if (a === 'zap-rapido') {
         const rec = achar(location.hash.split('/')[2]), texto = N.textoComprovante(rec, resumoDe(rec)); marca('zap');
+        if (zapNumero(rec)) { window.open('https://wa.me/' + zapNumero(rec) + '?text=' + encodeURIComponent(texto), '_blank'); return; }
         if (navigator.share) { try { await navigator.share({ text: texto }); return; } catch (e) { if (e.name === 'AbortError') return; } }
         window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank'); return;
       }
@@ -596,6 +811,21 @@
   });
   document.addEventListener('change', async (ev) => {
     const el = ev.target, a = el.dataset && el.dataset.acao; if (!a) return;
+    if (a === 'arquivos') {
+      try { const r = await processaArquivos(el.files); marca('nova'); const rec = r.rec || r.existente; if (r.existente) aviso('Esta nota já estava cadastrada. Abri a existente.'); return irPara('#/e/' + rec.id + '/comparar'); }
+      catch (e) { const er = $('#erro'); if (er) er.innerHTML = '<div class="aviso bad">' + esc(e.message) + '</div>'; el.value = ''; return; }
+    }
+    if (a === 'anexar') {
+      const rec = achar(location.hash.split('/')[2]), f = el.files[0]; if (!f) return;
+      try { anexarNota(rec, await lerArquivoTexto(f)); aviso('Nota anexada e comparada.'); return render(); } catch (e) { aviso('Não deu: ' + e.message); return; }
+    }
+    if (a === 'hfiltro') { UI.h[el.dataset.k] = el.value; $('#hlista').innerHTML = listaHist(); return; }
+    if (a === 'forn-campo') { const f = S.fornecedores[el.dataset.key]; f[el.dataset.campo] = el.value.trim(); salvar(); aviso('Salvo.'); return; }
+    if (a === 'prod-campo') { const pr = S.produtos[el.dataset.ean]; pr[el.dataset.campo] = el.dataset.campo === 'nome' ? el.value.trim().toUpperCase() : el.value; salvar(); aviso('Salvo.'); return; }
+    if (a === 'plano-check') { if (el.checked) S.plano.feitos[el.dataset.k] = true; else delete S.plano.feitos[el.dataset.k]; salvar(); return; }
+    if (a === 'plano-campo') { const c = el.dataset.campo; S.plano[c] = (c === 'contactados' || c === 'aceitaram') ? Math.max(0, Number(el.value) || 0) : el.value; salvar(); return rotas.plano90(); }
+    if (a === 'cfg-loja') { S.config.loja = el.value.trim(); salvar(); aviso('Salvo.'); return; }
+    if (a === 'cfg-conf') { S.config.conferente = el.value.trim(); salvar(); aviso('Salvo.'); return; }
     if (a === 'casar') {
       const rec = achar(location.hash.split('/')[2]), it = rec.itens.find((i) => i.id === Number(el.dataset.item));
       if (el.value === '') return;
@@ -613,9 +843,20 @@
       catch (e) { aviso('Não deu: ' + e.message); }
     }
   });
+  document.addEventListener('input', (ev) => {
+    const el = ev.target, a = el.dataset && el.dataset.acao;
+    if (a === 'hbusca') { UI.h.q = el.value; $('#hlista').innerHTML = listaHist(); }
+    if (a === 'pbusca') { UI.pq = el.value; $('#plista').innerHTML = listaProd(); }
+  });
+  document.addEventListener('dragover', (ev) => { const d = ev.target.closest && ev.target.closest('.drop'); if (d) { ev.preventDefault(); d.classList.add('sobre'); } });
+  document.addEventListener('dragleave', (ev) => { const d = ev.target.closest && ev.target.closest('.drop'); if (d) d.classList.remove('sobre'); });
+  document.addEventListener('drop', async (ev) => {
+    if (!(ev.target.closest && ev.target.closest('.drop'))) return; ev.preventDefault();
+    try { const r = await processaArquivos(ev.dataTransfer.files); marca('nova'); irPara('#/e/' + (r.rec || r.existente).id + '/comparar'); } catch (e) { const er = $('#erro'); if (er) er.innerHTML = '<div class="aviso bad">' + esc(e.message) + '</div>'; }
+  });
   document.addEventListener('keydown', (ev) => {
     if (ev.key !== 'Enter') return; const id = ev.target.id;
-    if (id === 'cod') $('[data-acao="buscar"]').click(); else if (id === 'chave') $('[data-acao="abrir-chave"]').click(); else if (id === 'q') { const b = $('[data-acao="salvar-item"]'); if (b) b.click(); }
+    if (id === 'cod') $('[data-acao="buscar"],[data-acao="livre-buscar"]').click(); else if (id === 'chave') $('[data-acao="abrir-chave"]').click(); else if (id === 'q') { const b = $('[data-acao="salvar-item"],[data-acao="livre-salvar"]'); if (b) b.click(); }
   });
 
   // ---------- roteador ----------
@@ -625,6 +866,13 @@
     if (p[0] === 'nova') return rotas.nova();
     if (p[0] === 'teste') return rotas.teste();
     if (p[0] === 'e') { if (UI.recId !== p[1]) { UI.itemId = null; UI.desconhecido = null; UI.modoLista = false; UI.pulou = []; } UI.recId = p[1]; return rotas.entrega(p[1], p[2]); }
+    if (p[0] === 'livre') return rotas.livreInicio();
+    if (p[0] === 'historico') return rotas.historico();
+    if (p[0] === 'fornecedores') return rotas.fornecedores();
+    if (p[0] === 'f') return rotas.forn(decodeURIComponent(p[1] || ''));
+    if (p[0] === 'produtos') return rotas.produtos();
+    if (p[0] === 'p') return rotas.prod(decodeURIComponent(p[1] || ''));
+    if (p[0] === 'plano-teste') return rotas.plano90();
     if (p[0] === 'hoje') return rotas.hoje();
     if (p[0] === 'mes') return rotas.mes();
     if (p[0] === 'caderno') return rotas.caderno();
